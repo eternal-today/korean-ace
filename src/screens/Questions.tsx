@@ -46,7 +46,7 @@ type Shell = ReturnType<typeof useShell>;
 const mainOf = (s: Shell, label: string, can: boolean, go: () => void) =>
   s.done ? { label: s.ok ? '다음' : '알겠어요', onPress: s.next } : { label, onPress: go, disabled: !can };
 const Listen = ({ onPress, big = false }: { onPress: () => void; big?: boolean }) => (
-  <button onClick={onPress} className={`shrink-0 rounded-full bg-brand-50 text-brand-700 font-black flex items-center gap-2 active:scale-95 transition-transform ${big ? 'px-7 h-16 text-xl' : 'px-5 h-12 text-base'}`}>
+  <button onClick={onPress} className={`shrink-0 rounded-full bg-brand-50 text-brand-700 font-black flex items-center gap-2 active:scale-95 transition-transform ${big ? 'px-7 h-16 text-xl max-sm:h-11 max-sm:text-lg' : 'px-5 h-12 text-base max-sm:h-11'}`}>
     <Volume2 size={big ? 28 : 20} />다시 듣기
   </button>
 );
@@ -69,7 +69,7 @@ function Choices({ list, right, sel, removed, done, onPick }: { list: string[]; 
     const st = done ? (c === right ? 'right' : c === sel ? 'wrong' : 'dim') : gone ? 'gone' : c === sel ? 'sel' : 'idle';
     return (
       <button key={c} disabled={done || gone} aria-pressed={c === sel} {...tap(() => onPick(c))}
-        className={`flex-1 min-h-14 rounded-3xl border-[3px] font-black text-[clamp(1.6rem,5.5vmin,2.6rem)] leading-tight select-none ${tone(st)}`}>
+        className={`flex-1 min-h-14 max-sm:min-h-10 rounded-3xl max-sm:rounded-2xl border-[3px] font-black text-[clamp(1.6rem,5.5vmin,2.6rem)] leading-tight select-none ${tone(st)}`}>
         {c}{done && (c === right || c === sel) && <span className="text-base ml-2">{c === right ? '정답' : '내가 고른 답'}</span>}
       </button>
     );
@@ -112,7 +112,7 @@ function Build(p: QProps) {
   const weak = s.done && !s.ok ? weakSpots(item.word, val) : [];
 
   return (
-    <Frame caption="소리를 듣고 글자를 만들어요" tag={s.tag}
+    <Frame caption="소리를 듣고 글자를 만들어요" foldAnswer tag={s.tag} done={s.done}
       card={<>
         <Listen big={!s.done} onPress={say} />
         <div className="flex justify-center gap-2">
@@ -126,13 +126,13 @@ function Build(p: QProps) {
             );
           })}
         </div>
-        <div className="text-xl font-bold text-slate-700">{item.before}<span className="inline-block min-w-20 border-b-[3px] border-brand-500 px-1 text-brand-700">{s.done ? item.word : '\u00a0'}</span>{item.after}</div>
+        <div className="text-xl max-sm:text-lg font-bold text-slate-700">{item.before}<span className="inline-block min-w-20 border-b-[3px] border-brand-500 px-1 text-brand-700">{s.done ? item.word : '\u00a0'}</span>{item.after}</div>
         {s.done && (s.ok ? <Explain ok title={PRAISE[item.word.length % 3]} /> : <Explain ok={false} title={`바른 글자는 ‘${item.word}’`}>다시 볼 곳: {weak.join(', ')}</Explain>)}
       </>}
       answer={PARTS.map((x, row) => (
-        <div key={x.key} className={`flex-1 min-h-0 rounded-3xl border-2 px-3 py-2 flex flex-col justify-center gap-1.5 ${!s.done && turn === x.key ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white'}`}>
+        <div key={x.key} className={`flex-1 min-h-0 rounded-3xl border-2 px-3 py-2 max-sm:py-1.5 flex flex-col justify-center gap-1.5 max-sm:gap-1 ${!s.done && turn === x.key ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white'}`}>
           <div className={`text-sm font-black ${!s.done && turn === x.key ? 'text-brand-700' : 'text-slate-500'}`}>{x.name}{!s.done && turn === x.key && ' — 지금 고를 차례'}</div>
-          <div className="grid gap-2 flex-1 min-h-11 max-h-24" style={{ gridTemplateColumns: `repeat(${p.q.tiles[at][x.key].length}, minmax(0, 1fr))` }}>
+          <div className="grid gap-2 flex-1 min-h-11 max-sm:min-h-9 max-h-24" style={{ gridTemplateColumns: `repeat(${p.q.tiles[at][x.key].length}, minmax(0, 1fr))` }}>
             {p.q.tiles[at][x.key].map(t => (
               <button key={`${at}${t}`} disabled={s.done} aria-pressed={made[at][x.key] === t} aria-label={`${x.name} ${t}`} {...tap(() => put(x.key, t))}
                 className={`rounded-2xl border-2 font-black select-none ${row === 2 && t.length > 1 ? 'text-base' : 'text-[clamp(1.4rem,4.5vmin,2.1rem)]'} ${tone(made[at][x.key] === t ? 'sel' : s.done ? 'dim' : 'idle')}`}>{t}</button>
@@ -166,12 +166,12 @@ function Spell(p: QProps) {
     return true;
   };
   return (
-    <Frame caption={found ? '바른 글자를 골라요' : '틀린 낱말을 찾아 눌러요'} tag={s.tag}
+    <Frame caption={found ? '바른 글자를 골라요' : '틀린 낱말을 찾아 눌러요'} tag={s.tag} done={s.done}
       card={<>
         <div className="flex flex-wrap justify-center gap-2.5">
           {item.tokens.map((t, i) => (
             <button key={i} disabled={s.done || found} onClick={() => search(i)}
-              className={`rounded-3xl border-[3px] px-4 h-20 font-black text-[clamp(1.6rem,5vmin,2.4rem)] ${i === item.at && found ? tone(s.done ? 'right' : 'sel') : tone('idle')}`}>
+              className={`rounded-3xl border-[3px] px-4 h-20 max-sm:h-14 max-sm:px-3 font-black text-[clamp(1.6rem,5vmin,2.4rem)] ${i === item.at && found ? tone(s.done ? 'right' : 'sel') : tone('idle')}`}>
               {i === item.at && s.done ? item.right + (t.endsWith('.') ? '.' : '') : t}
             </button>
           ))}
@@ -200,7 +200,7 @@ function Mean(p: QProps) {
     return true;
   };
   return (
-    <Frame caption={b === undefined ? '알맞은 말을 골라요' : '빈칸에 어울리는 말을 골라요'} tag={s.tag}
+    <Frame caption={b === undefined ? '알맞은 말을 골라요' : '빈칸에 어울리는 말을 골라요'} tag={s.tag} done={s.done}
       card={<>
         <div className="font-black text-[clamp(1.6rem,5.5vmin,2.6rem)] leading-relaxed text-slate-800">
           {a}{b !== undefined && <><span className={`inline-block min-w-24 border-b-4 px-1 ${s.done ? 'border-emerald-600 text-emerald-700' : 'border-brand-500'}`}>{s.done ? item.right : '\u00a0'}</span>{b}</>}
@@ -228,13 +228,13 @@ function Sent(p: QProps) {
     return true;
   };
   return (
-    <Frame caption="낱말을 차례대로 눌러 문장을 만들어요" tag={s.tag}
+    <Frame caption="낱말을 차례대로 눌러 문장을 만들어요" foldAnswer tag={s.tag} done={s.done}
       card={<>
         <div className="flex flex-wrap justify-center gap-2">
           {Array.from({ length: n }, (_, i) => put[i] === undefined
-            ? <div key={i} className="w-20 h-16 rounded-2xl border-[3px] border-dashed border-brand-300" />
+            ? <div key={i} className="w-20 max-sm:w-16 h-16 max-sm:h-11 rounded-2xl border-[3px] border-dashed border-brand-300" />
             : <button key={i} disabled={s.done} onClick={() => setPut(put.filter((_, k) => k !== i))} aria-label={`${item.tokens[put[i]]} 빼기`}
-              className={`h-16 rounded-2xl border-[3px] px-4 font-black text-[clamp(1.35rem,4.2vmin,2rem)] ${s.done ? tone(s.ok ? 'right' : 'wrong') : 'bg-brand-50 border-brand-200'}`}>{item.tokens[put[i]]}</button>)}
+              className={`h-16 max-sm:h-11 rounded-2xl border-[3px] px-4 max-sm:px-3 font-black text-[clamp(1.35rem,4.2vmin,2rem)] ${s.done ? tone(s.ok ? 'right' : 'wrong') : 'bg-brand-50 border-brand-200'}`}>{item.tokens[put[i]]}</button>)}
         </div>
         {!s.done && <div className="text-sm font-bold text-slate-500">놓은 낱말을 누르면 다시 돌아가요</div>}
         {s.done && <><Explain ok={!!s.ok} title={s.ok ? PRAISE[item.id.length % 3] : '이렇게 말하면 자연스러워요'}>{!s.ok && fullText(item)}</Explain><Listen onPress={() => speak(s.ok ? put.map(i => item.tokens[i]).join(' ') : fullText(item))} /></>}
@@ -244,7 +244,7 @@ function Sent(p: QProps) {
           const used = put.includes(i);
           return (
             <button key={i} disabled={used || s.done} {...tap(() => { s.wait(); setPut([...put, i]); })}
-              className={`rounded-3xl border-[3px] font-black min-h-14 select-none ${used || s.done ? `${tone('dim')} text-lg` : `${tone('idle')} text-[clamp(1.5rem,5vmin,2.3rem)]`}`}>{item.tokens[i]}</button>
+              className={`rounded-3xl border-[3px] font-black min-h-14 max-sm:min-h-10 select-none ${used || s.done ? `${tone('dim')} text-lg` : `${tone('idle')} text-[clamp(1.5rem,5vmin,2.3rem)]`}`}>{item.tokens[i]}</button>
           );
         })}
       </div>}

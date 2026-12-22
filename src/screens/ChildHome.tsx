@@ -16,7 +16,7 @@ const MENU: Record<Kind, { sub: string; icon: string }> = {
   mean: { sub: '빈칸과 반대말', icon: '뜻' }, sent: { sub: '낱말을 차례대로', icon: '문장' },
 };
 const chip = 'h-12 px-3.5 bg-white rounded-2xl flex items-center gap-1.5 shadow-sm border border-slate-100 text-sm font-black active:scale-95 transition-transform';
-const Icon = ({ children, dim = false }: { children: React.ReactNode; dim?: boolean }) => <span className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black shrink-0 ${dim ? 'bg-slate-100 text-slate-500' : 'bg-brand-50 text-brand-700'}`}>{children}</span>;
+const Icon = ({ children, dim = false }: { children: React.ReactNode; dim?: boolean }) => <span className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black shrink-0 ${dim ? 'bg-slate-200 text-slate-400' : 'bg-brand-50 text-brand-700'}`}>{children}</span>;
 const Label = ({ children }: { children: React.ReactNode }) => <div className="text-xs font-black text-slate-500 px-1">{children}</div>;
 
 export default function ChildHome({ onParent, onDaily, onMenu, onResume, onDogam }: { onParent: () => void; onDaily: () => void; onMenu: (k: Kind) => void; onResume: () => void; onDogam: () => void }) {
@@ -66,7 +66,7 @@ export default function ChildHome({ onParent, onDaily, onMenu, onResume, onDogam
                 </button>
               );
             })}
-            <div className="col-span-2 rounded-3xl p-3.5 flex items-center gap-3 bg-slate-50 border-2 border-dashed border-slate-200"><Icon dim>책</Icon><span><b className="block font-black text-slate-600">이야기·책 퀴즈</b><span className="text-xs font-bold text-slate-500">곧 만나요</span></span></div>
+            <div aria-disabled="true" className="col-span-2 rounded-3xl p-3.5 flex items-center gap-3 bg-slate-100 border-2 border-dashed border-slate-200 select-none"><Icon dim>책</Icon><span><b className="block font-black text-slate-400">이야기·책 퀴즈</b><span className="text-xs font-bold text-slate-400 flex items-center gap-1"><Lock size={11} />준비 중</span></span></div>
           </div>
         </div>
         <div className="space-y-4">
@@ -75,7 +75,7 @@ export default function ChildHome({ onParent, onDaily, onMenu, onResume, onDogam
             <div className="flex flex-wrap gap-2 mt-3">{ITEMS.filter(i => i.kind === 'build' && i.theme === theme.no).slice(0, 6).map(i => <span key={i.id} className="bg-white rounded-xl px-3 py-1.5 text-sm font-bold">{i.kind === 'build' && i.word}</span>)}</div>
           </div>
           <Label>부모님과 함께</Label>
-          <div className="grid grid-cols-2 gap-3 !mt-2">{['공책 받아쓰기', '토론 한 판'].map(n => <div key={n} className="rounded-3xl p-4 bg-slate-50 border-2 border-dashed border-slate-200"><b className="block font-black text-slate-600">{n}</b><span className="text-xs font-bold text-slate-500">곧 만나요</span></div>)}</div>
+          <div className="grid grid-cols-2 gap-3 !mt-2">{['공책 받아쓰기', '토론 한 판'].map(n => <div key={n} aria-disabled="true" className="rounded-3xl p-4 bg-slate-100 border-2 border-dashed border-slate-200 select-none"><b className="block font-black text-slate-400">{n}</b><span className="text-xs font-bold text-slate-400 flex items-center gap-1"><Lock size={11} />준비 중</span></div>)}</div>
           <button onClick={onDogam} className="w-full bg-white rounded-[2rem] border border-slate-100 shadow-sm p-5 text-left active:scale-[0.98] transition-transform">
             <span className="flex items-center justify-between"><b className="font-black flex items-center gap-2"><BookOpen size={18} className="text-brand-500" />낱말 도감</b><span className="text-xs font-bold text-brand-600 flex items-center">펼쳐 보기<ChevronRight size={14} /></span></span>
             <span className="text-xs font-bold text-slate-500">만난 낱말 {met.length}개 · 다 외운 낱말 {met.filter(i => cards[i.id].box >= 5).length}개</span>

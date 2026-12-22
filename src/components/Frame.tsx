@@ -3,31 +3,35 @@ import React from 'react';
 import { ArrowRight, Lightbulb } from 'lucide-react';
 import { tap } from './ui';
 
-export function Frame({ caption, tag, card, answer, hint, reset, main }: {
+export function Frame({ caption, tag, card, answer, hint, reset, main, done, foldAnswer }: {
   caption: string; tag?: string; card: React.ReactNode; answer: React.ReactNode;
   hint?: { left: number; onPress: () => void; disabled: boolean } | null;
   reset?: { label: string; onPress: () => void } | null;
   main: { label: string; onPress: () => void; disabled?: boolean };
+  /** 답한 뒤인지. 휴대폰처럼 좁은 화면에서는 설명이 한눈에 보이게 문제 카드를 키움 */
+  done: boolean;
+  /** 답한 뒤 다시 볼 필요가 없는 답 칸 (타일, 낱말 카드) → 휴대폰에서는 접음 */
+  foldAnswer?: boolean;
 }) {
   return (
-    <div className="flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)_minmax(0,1.15fr)_auto] landscape:grid-rows-[minmax(0,1fr)_auto] landscape:grid-cols-2 gap-3 landscape:gap-x-5 px-4 pb-4">
-      <div className="min-h-0 overflow-y-auto bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-4 flex flex-col items-center text-center break-keep">
+    <div className={`flex-1 min-h-0 grid grid-rows-[minmax(0,1fr)_minmax(0,1.15fr)_auto] ${done ? (foldAnswer ? 'max-sm:grid-rows-[minmax(0,1fr)_auto]' : 'max-sm:grid-rows-[auto_minmax(0,1fr)_auto]') : ''} landscape:grid-rows-[minmax(0,1fr)_auto] landscape:grid-cols-2 gap-3 landscape:gap-x-5 px-4 pb-4`}>
+      <div className="min-h-0 overflow-y-auto bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-4 max-sm:p-3 flex flex-col items-center text-center break-keep">
         <div className="w-full flex items-center justify-center gap-2 text-sm font-bold text-slate-500 shrink-0">
           {caption}{tag && <span className="bg-brand-100 text-brand-700 text-xs font-black px-2.5 py-1 rounded-full">{tag}</span>}
         </div>
-        <div className="flex-1 w-full flex flex-col items-center justify-center gap-4 py-2">{card}</div>
+        <div className="flex-1 w-full flex flex-col items-center justify-center gap-4 max-sm:gap-2.5 py-2 max-sm:pb-0">{card}</div>
       </div>
-      <div className="min-h-0 overflow-y-auto flex flex-col gap-2.5 landscape:order-none">{answer}</div>
-      <div className="flex gap-3 landscape:contents">
-        <div className="flex gap-3 w-[45%] landscape:w-auto">
+      <div className={`min-h-0 overflow-y-auto flex flex-col gap-2.5 max-sm:gap-2 ${done && foldAnswer ? 'max-sm:hidden' : ''}`}>{answer}</div>
+      <div className="grid grid-cols-[1.7fr_1fr] gap-2.5 landscape:contents">
+        <div className="flex gap-2.5 min-w-0">
           {hint && (
-            <button onClick={hint.onPress} disabled={hint.disabled} className="btn-secondary flex-1 h-16 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <button onClick={hint.onPress} disabled={hint.disabled} className="btn-secondary flex-1 min-w-0 h-16 !px-1 text-sm sm:text-base flex items-center justify-center gap-1 whitespace-nowrap">
               <Lightbulb size={18} className="text-amber-500 shrink-0" />힌트 <span className="text-xs text-slate-500">{hint.left}번</span>
             </button>
           )}
-          {reset && <button onClick={reset.onPress} className="btn-secondary flex-1 h-16 px-2 whitespace-nowrap">{reset.label}</button>}
+          {reset && <button onClick={reset.onPress} className="btn-secondary flex-1 min-w-0 h-16 !px-1 text-sm sm:text-base whitespace-nowrap">{reset.label}</button>}
         </div>
-        <button {...tap(main.onPress)} disabled={main.disabled} className="btn-primary flex-1 h-16 text-xl font-black flex items-center justify-center gap-2">
+        <button {...tap(main.onPress)} disabled={main.disabled} className="btn-primary min-w-0 h-16 !px-2 text-lg sm:text-xl font-black whitespace-nowrap flex items-center justify-center gap-2">
           {main.label}{!main.disabled && <ArrowRight size={22} />}
         </button>
       </div>
