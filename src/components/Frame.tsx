@@ -1,11 +1,11 @@
 /** 문제 화면 틀: 왼쪽 문제 카드, 오른쪽 답, 아래 버튼. 버튼 자리는 모든 문제에서 같음 (세로로 들면 위아래로) */
 import React from 'react';
-import { ArrowRight, Lightbulb } from 'lucide-react';
+import { ArrowRight, Lightbulb, Star } from 'lucide-react';
 import { tap } from './ui';
 
 export function Frame({ caption, tag, card, answer, hint, reset, main, done, foldAnswer }: {
   caption: string; tag?: string; card: React.ReactNode; answer: React.ReactNode;
-  hint?: { left: number; onPress: () => void; disabled: boolean } | null;
+  hint?: { left: number; onPress: () => void } | null;
   reset?: { label: string; onPress: () => void } | null;
   main: { label: string; onPress: () => void; disabled?: boolean };
   /** 답한 뒤인지. 휴대폰처럼 좁은 화면에서는 설명이 한눈에 보이게 문제 카드를 키움 */
@@ -25,8 +25,8 @@ export function Frame({ caption, tag, card, answer, hint, reset, main, done, fol
       <div className="grid grid-cols-[1.7fr_1fr] gap-2.5 landscape:contents">
         <div className="flex gap-2.5 min-w-0">
           {hint && (
-            <button onClick={hint.onPress} disabled={hint.disabled} className="btn-secondary flex-1 min-w-0 h-16 !px-1 text-sm sm:text-base flex items-center justify-center gap-1 whitespace-nowrap">
-              <Lightbulb size={18} className="text-amber-500 shrink-0" />힌트 <span className="text-xs text-slate-500">{hint.left}번</span>
+            <button onClick={hint.onPress} className="btn-secondary flex-1 min-w-0 h-16 !px-1 text-sm sm:text-base flex items-center justify-center gap-1 whitespace-nowrap">
+              <Lightbulb size={18} className="text-amber-500 shrink-0" />힌트 {hint.left > 0 ? <span className="text-xs text-slate-500">{hint.left}번</span> : <span className="text-xs text-amber-700 flex items-center gap-0.5"><Star size={12} className="fill-amber-500 text-amber-500" />1</span>}
             </button>
           )}
           {reset && <button onClick={reset.onPress} className="btn-secondary flex-1 min-w-0 h-16 !px-1 text-sm sm:text-base whitespace-nowrap">{reset.label}</button>}

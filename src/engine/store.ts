@@ -1,17 +1,18 @@
 /**
  * 저장소 — 기기의 localStorage. 다른 에이스와 같은 주소에서 돌아 저장소를 함께 쓰므로 이름 앞에 'korean_'을 붙임.
- * 번 별 = 학습 기록의 별을 모두 더한 값. 아직 에이스 지갑(허브)과 연결하지 않음 → 여기서 별을 쓰는 일은 없음.
+ * 번 별 = 학습 기록의 별을 모두 더한 값. 쓴 별·남은 별은 모든 과목이 함께 쓰는 에이스 지갑(src/ace/wallet.ts)에서 계산.
  */
 import { useSyncExternalStore } from 'react';
-import { Card, Config, Kind, RoundRecord } from '../types';
+import { Card, Config, RoundRecord } from '../types';
 import { THEMES } from '../data/themes';
+import { markDirty, notifyWallet, takeCelebration } from '../ace/wallet';
+import { onPrefsApplied, prefsChanged } from '../ace/prefs';
 
 const P = 'korean_';
-const K = { config: P + 'config', cards: P + 'cards', records: P + 'records', pin: P + 'parent_pin', plays: P + 'play_log' };
+const K = { config: P + 'config', cards: P + 'cards', records: P + 'records', pin: P + 'parent_pin' };
 export const MIN_COUNT = 5;
 export const MAX_COUNT = 30;
-export const FREE_HINTS = 2;    // 한 판에 쓸 수 있는 힌트
-export const STAR_PLAYS = 2;    // 놀이터에서 메뉴마다 하루에 별을 받을 수 있는 판 수
+export const FREE_HINTS = 2;    // 한 판에 그냥 쓸 수 있는 힌트. 그 뒤로는 1번에 별 1개
 
 export const BADGES = [
   { id: 'b10', need: 10, iconName: 'Sprout', name: '새싹 국어꾼' },
@@ -21,7 +22,7 @@ export const BADGES = [
   { id: 'b200', need: 200, iconName: 'Trophy', name: '국어 챔피언' },
 ];
 
-export interface State { config: Config; cards: Record<string, Card>; records: RoundRecord[]; pin: string; plays: Record<string, number[]> }
+export interface State { config: Config; cards: Record<string, Card>; records: RoundRecord[]; pin: string }
 
 function read<T>(key: string, fallback: T): T {
   try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
@@ -39,7 +40,7 @@ function tidyConfig(c: Partial<Config>): Config {
 function load(): State {
   let pin = '1234';
   try { pin = localStorage.getItem(K.pin) || pin; } catch { /* 없음 */ }
-  return { config: tidyConfig(read(K.config, {})), cards: read(K.cards, {}), records: read(K.records, []), pin, plays: read(K.plays, {}) };
+  return { config: tidyConfig(read(K.config, {})), cards: read(K.cards, {}), records: read(K.records, []), pin };
 }
 
 let state = load();
@@ -49,37 +50,34 @@ function commit(patch: Partial<State>) {
   try {
     for (const k of Object.keys(patch) as (keyof State)[]) localStorage.setItem(K[k], k === 'pin' ? state.pin : JSON.stringify(state[k]));
   } catch (e) { console.error('저장 실패', e); }
+  prefsChanged();   // 설정·PIN·기억 상자 → 다른 기기에도
   listeners.forEach(fn => fn());
 }
+// 다른 기기에서 고친 설정·PIN, 푼 기억 상자가 넘어오면 다시 읽음
+onPrefsApplied(() => { state = load(); listeners.forEach(fn => fn()); });
 export const getState = () => state;
 export function useStore(): State {
   return useSyncExternalStore(fn => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => state);
 }
 
 export const earnedStars = (s: State) => s.records.reduce((a, r) => a + (r.stars || 0), 0);
-const dayStart = () => new Date().setHours(0, 0, 0, 0);
-/** 오늘 이 놀이터 메뉴에서 별을 받을 수 있는 판이 몇 번 남았는지 */
-export const starPlaysLeft = (s: State, kind: Kind) => Math.max(0, STAR_PLAYS - (s.plays[kind] || []).filter(t => t >= dayStart()).length);
 
-export interface Milestone { value: number; badge: string | null }
+/** 판을 끝낸 뒤 축하: 모든 과목 합산 별 10개마다(100개마다 명예의 전당), 국어 뱃지 */
+export interface Milestone { value: number; hall: boolean; badge: string | null }
 
 export const actions = {
   saveConfig(c: Config) { commit({ config: tidyConfig(c) }); },
   setPin(pin: string) { commit({ pin }); },
   setCard(id: string, card: Card) { commit({ cards: { ...state.cards, [id]: card } }); },
-  /** 놀이터 판 시작을 적음. 별을 받을 수 없는 판이면 true */
-  startPlay(kind: Kind): boolean {
-    const extra = starPlaysLeft(state, kind) === 0;
-    commit({ plays: { ...state.plays, [kind]: [...(state.plays[kind] || []).filter(t => t >= dayStart()), Date.now()] } });
-    return extra;
-  },
-  /** 한 판 끝: 기록 저장. 번 별 10개마다, 뱃지를 받을 때 축하 */
+  /** 한 판 끝: 기록 저장. 뱃지는 국어에서 번 별 기준, 축하는 모든 과목 합산 기준 */
   addRecord(rec: RoundRecord): Milestone | null {
     const before = earnedStars(state);
     commit({ records: [rec, ...state.records].map((r, i) => (i >= 300 && r.items.length ? { ...r, items: [] } : r)) });
+    markDirty('korean', rec.ts);   // 에이스 홈·다른 기기에서도 국어 별을 셀 수 있게 서버로 올림
+    notifyWallet();
     const after = earnedStars(state);
     const badge = BADGES.find(b => before < b.need && after >= b.need)?.name || null;
-    const ten = Math.floor(after / 10) > Math.floor(before / 10) ? Math.floor(after / 10) * 10 : 0;
-    return ten || badge ? { value: ten, badge } : null;
+    const cel = takeCelebration();
+    return cel || badge ? { value: cel?.value || 0, hall: !!cel?.hall, badge } : null;
   },
 };

@@ -1,7 +1,7 @@
 /** 풀던 판 자동 저장 — 앱이 닫혀도 멈춘 문제부터 이어서 풀 수 있게 함 */
 import { Question, RoundItem, RoundKind } from '../types';
 
-export interface SavedRound { ts: number; kind: RoundKind; extra: boolean; questions: Question[]; items: RoundItem[]; hintsUsed: number; combo: number; maxCombo: number }
+export interface SavedRound { ts: number; kind: RoundKind; questions: Question[]; items: RoundItem[]; hintsUsed: number; combo: number; maxCombo: number }
 const KEY = 'korean_resume';
 const KEEP_MS = 48 * 60 * 60 * 1000;
 

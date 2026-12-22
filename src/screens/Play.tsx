@@ -7,15 +7,17 @@ import { FREE_HINTS, Milestone, actions, getState } from '../engine/store';
 import { planRound, toQuestion } from '../engine/quiz';
 import { KIND_NAME, answerOf, askOf } from '../engine/items';
 import { applyAnswer } from '../engine/srs';
+import { spendHint } from '../ace/wallet';
+import { paidRound } from '../ace/playground';
 import { stopSpeak } from '../engine/speech';
 import { SavedRound, clearRound, saveRound } from '../engine/resume';
-import { fireConfetti } from '../components/ui';
+import { fireConfetti, toast } from '../components/ui';
 import { QuestionView } from './Questions';
 
 export const roundName = (k: RoundKind) => (k === 'daily' ? '오늘의 한 판' : KIND_NAME[k]);
 
-export default function Play({ kind, extra, resume, backRef, onExit, onAgain, onMilestone }: {
-  kind: RoundKind; extra: boolean; resume: SavedRound | null;
+export default function Play({ kind, resume, backRef, onExit, onAgain, onMilestone }: {
+  kind: RoundKind; resume: SavedRound | null;
   backRef: React.MutableRefObject<null | (() => void)>;
   onExit: () => void; onAgain: () => void; onMilestone: (m: Milestone) => void;
 }) {
@@ -36,7 +38,7 @@ export default function Play({ kind, extra, resume, backRef, onExit, onAgain, on
   const q = list[idx];
 
   useEffect(() => stopSpeak, []);
-  useEffect(() => { if (phase === 'solving') saveRound({ ts: Date.now(), kind, extra, questions, items, hintsUsed, combo, maxCombo }); }, [phase, items, hintsUsed]);
+  useEffect(() => { if (phase === 'solving') saveRound({ ts: Date.now(), kind, questions, items, hintsUsed, combo, maxCombo }); }, [phase, items, hintsUsed]);
   // 마지막 문제까지 답하고 닫혔던 판을 이어서 열면 바로 끝냄
   useEffect(() => { if (questions.length && items.length >= questions.length) finish(); }, []);
 
@@ -57,9 +59,10 @@ export default function Play({ kind, extra, resume, backRef, onExit, onAgain, on
     const correct = items.filter(i => i.ok).length, total = items.length;
     const raw = Math.floor(correct / 5);
     const low = kind !== 'build' && correct / total < 0.4;   // 글자 조립은 찍어서 맞힐 수 없어 뺌
+    const paid = kind !== 'daily' && paidRound('korean', kind);
     const rec: RoundRecord = {
-      ts: Date.now(), date: new Date().toLocaleDateString('ko-KR'), kind, correct, total, stars: low || extra ? 0 : raw, items,
-      ...(low && raw > 0 ? { lowAcc: true } : {}), ...(extra ? { extraPlay: true } : {}),
+      ts: Date.now(), date: new Date().toLocaleDateString('ko-KR'), kind, correct, total, stars: low || paid ? 0 : raw, items,
+      ...(low && raw > 0 ? { lowAcc: true } : {}), ...(paid ? { paidPlay: true } : {}),
     };
     clearRound();
     milestone.current = actions.addRecord(rec);
@@ -94,8 +97,11 @@ export default function Play({ kind, extra, resume, backRef, onExit, onAgain, on
         {!retry && combo >= 2 && <span className="shrink-0 flex items-center gap-1 bg-orange-100 text-orange-700 font-black text-xs px-2.5 py-1 rounded-full"><Flame size={12} />{combo}</span>}
         <span className={`shrink-0 text-sm font-black ${retry ? 'text-rose-600' : 'text-slate-500'}`}>{retry && '틀린 문제 연습 '}{idx + 1}/{list.length}</span>
       </div>
-      <QuestionView key={`${phase}${idx}`} q={q} retry={retry} hintsLeft={FREE_HINTS - hintsUsed}
-        takeHint={() => { if (hintsUsed >= FREE_HINTS) return false; setHintsUsed(hintsUsed + 1); return true; }} onAnswer={onAnswer} onNext={onNext} />
+      <QuestionView key={`${phase}${idx}`} q={q} retry={retry} hintsLeft={Math.max(0, FREE_HINTS - hintsUsed)}
+        takeHint={() => {
+          if (hintsUsed >= FREE_HINTS && !spendHint('korean', askOf(q.item))) { toast('별이 모자라요. 천천히 다시 생각해 볼까?'); return false; }
+          setHintsUsed(hintsUsed + 1); return true;
+        }} onAnswer={onAnswer} onNext={onNext} />
       {askQuit && (
         <div className="fixed inset-0 z-[110] bg-slate-900/50 flex items-center justify-center p-6" onClick={() => setAskQuit(false)}>
           <div role="dialog" aria-label="풀이를 그만둘까요?" onClick={e => e.stopPropagation()} className="bg-white rounded-[2rem] p-7 max-w-xs w-full text-center shadow-2xl space-y-4">
@@ -115,7 +121,7 @@ export default function Play({ kind, extra, resume, backRef, onExit, onAgain, on
 function Result({ r, maxCombo, onAgain, onExit }: { r: RoundRecord; maxCombo: number; onAgain: () => void; onExit: () => void }) {
   const pct = r.correct / r.total;
   const [emoji, msg, sub] = pct >= 0.9 ? ['🏆', '완벽해요!', '우리말을 정말 잘 아는구나!'] : pct >= 0.7 ? ['🌟', '잘했어요!', '차근차근 잘 풀었어!'] : pct >= 0.5 ? ['💪', '조금만 더!', '틀린 것은 곧 다시 만나게 돼!'] : ['📚', '다시 도전!', '천천히 보면 잘할 수 있어!'];
-  const note = r.lowAcc ? '10문제 중 4문제보다 적게 맞혀서 이번 판은 별이 없어요. 천천히 풀면 별을 받을 수 있어!' : r.extraPlay ? '이 놀이터는 오늘 별을 두 번 받았어요. 오늘의 한 판에서는 별을 받을 수 있어!' : '5문제 맞힐 때마다 별 1개';
+  const note = r.lowAcc ? '10문제 중 4문제보다 적게 맞혀서 이번 판은 별이 없어요. 천천히 풀면 별을 받을 수 있어!' : r.paidPlay ? '한 번 더 한 놀이터 판이라 별은 없어요. 오늘의 한 판에서는 별을 받을 수 있어!' : '5문제 맞힐 때마다 별 1개';
   return (
     <div className="flex-1 overflow-y-auto p-5">
       <div className="w-full max-w-lg landscape:max-w-5xl mx-auto grid gap-5 landscape:grid-cols-2 landscape:items-start">

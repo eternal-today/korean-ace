@@ -23,7 +23,7 @@ export interface RoundRecord {
   ts: number; date: string; kind: RoundKind;
   correct: number; total: number; stars: number;
   lowAcc?: boolean;     // 정답이 40%보다 적어 별을 받지 못한 판
-  extraPlay?: boolean;  // 놀이터에서 하루 2번을 넘긴 판 (별 없음)
+  paidPlay?: boolean;   // 별을 내거나 허락받아 더 한 놀이터 판 (별 없음)
   items: RoundItem[];
 }
 

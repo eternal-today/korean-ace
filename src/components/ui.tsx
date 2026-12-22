@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, Delete, Lock, Sprout, Star, Flame, Gem, Trophy, X } from 'lucide-react';
+import { CheckCircle2, Delete, Lock, X } from 'lucide-react';
 
 // ── 어디서든 부를 수 있는 알림·PIN 확인 ──
 type ToastFn = (msg: string) => void;
@@ -36,12 +36,6 @@ export function tap(fn: () => void) {
     onClick: (e: React.MouseEvent) => { if (e.detail === 0) fn(); },
   };
 }
-
-export const BadgeIcon = ({ name, size = 24, className = '' }: { name: string; size?: number; className?: string }) => {
-  const icons: Record<string, any> = { Sprout, Star, Flame, Gem, Trophy };
-  const Icon = icons[name] || Star;
-  return <Icon size={size} className={className} />;
-};
 
 /** 아래에서 올라오는 창 (보상, 도감 상세 등) */
 export function Sheet({ open, onClose, children, wide = false }: { open: boolean; onClose: () => void; children: React.ReactNode; wide?: boolean }) {

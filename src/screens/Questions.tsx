@@ -13,7 +13,7 @@ import { tap, toast } from '../components/ui';
 
 export interface QProps {
   q: Question; retry: boolean; hintsLeft: number;
-  /** 힌트를 하나 씀. 남은 것이 없으면 false */
+  /** 힌트를 하나 씀 (무료 → 별 1개). 별이 모자라면 false */
   takeHint: () => boolean;
   onAnswer: (a: { ok: boolean; val: string; weak: string[]; hint: boolean }) => void;
   onNext: () => void;
@@ -36,8 +36,13 @@ function useShell(p: QProps) {
       p.onAnswer({ ok: right, val, weak, hint: hinted });
     },
     next() { if (Date.now() >= ready.current) p.onNext(); },
-    hint(apply: () => boolean) {
-      return p.retry || done ? null : { left: p.hintsLeft, disabled: p.hintsLeft <= 0, onPress: () => { if (apply() && p.takeHint()) setHinted(true); } };
+    /** find: 보여 줄 힌트를 찾아 적용하는 함수를 돌려줌. 더 보여 줄 것이 없으면 null (별을 쓰지 않음) */
+    hint(find: () => (() => void) | null) {
+      return p.retry || done ? null : { left: p.hintsLeft, onPress: () => {
+        const show = find();
+        if (!show) { toast('이 문제에서 볼 수 있는 힌트는 다 봤어요'); return; }
+        if (p.takeHint()) { show(); setHinted(true); }
+      } };
     },
     tag: p.q.isReview && !p.retry ? '다시 만난 문제' : undefined,
   };
@@ -103,11 +108,10 @@ function Build(p: QProps) {
       const r = split(right[i])[x.key];
       if (made[i][x.key] !== r) {
         const next = made.map((m, k) => (k === i ? { ...m, [x.key]: r } : m));
-        setMade(next); setAt(full(next[i]) ? Math.max(0, next.findIndex(m => !full(m))) : i);
-        return true;
+        return () => { setMade(next); setAt(full(next[i]) ? Math.max(0, next.findIndex(m => !full(m))) : i); };
       }
     }
-    return false;
+    return null;
   };
   const weak = s.done && !s.ok ? weakSpots(item.word, val) : [];
 
@@ -159,11 +163,10 @@ function Spell(p: QProps) {
     if (i === item.at) setFound(true); else toast(`‘${item.tokens[i].replace('.', '')}’ — 이 낱말은 맞아요. 다른 낱말을 볼까?`);
   };
   const hint = () => {
-    if (!found) { setFound(true); return true; }
+    if (!found) return () => setFound(true);
     const w = item.choices.find(c => c !== item.right && !removed.includes(c));
-    if (!w || removed.length) return false;
-    setRemoved([w]); if (sel === w) setSel(null);
-    return true;
+    if (!w || removed.length) return null;
+    return () => { setRemoved([w]); if (sel === w) setSel(null); };
   };
   return (
     <Frame caption={found ? '바른 글자를 골라요' : '틀린 낱말을 찾아 눌러요'} tag={s.tag} done={s.done}
@@ -195,9 +198,8 @@ function Mean(p: QProps) {
   const [a, b] = item.ask.split('___');
   const hint = () => {
     const w = p.q.choices.find(c => c !== item.right && !removed.includes(c));
-    if (!w || removed.length >= 2) return false;
-    setRemoved([...removed, w]); if (sel === w) setSel(null);
-    return true;
+    if (!w || removed.length >= 2) return null;
+    return () => { setRemoved([...removed, w]); if (sel === w) setSel(null); };
   };
   return (
     <Frame caption={b === undefined ? '알맞은 말을 골라요' : '빈칸에 어울리는 말을 골라요'} tag={s.tag} done={s.done}
@@ -223,9 +225,8 @@ function Sent(p: QProps) {
   const hint = () => {
     // 맞게 놓은 데까지 남기고 다음 카드 하나를 놓아 줌
     let keep = put; while (!fits(keep)) keep = keep.slice(0, -1);
-    if (keep.length >= n) return false;
-    setPut([...keep, fits(keep)![keep.length]]);
-    return true;
+    if (keep.length >= n) return null;
+    return () => setPut([...keep, fits(keep)![keep.length]]);
   };
   return (
     <Frame caption="낱말을 차례대로 눌러 문장을 만들어요" foldAnswer tag={s.tag} done={s.done}

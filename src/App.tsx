@@ -1,20 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RoundKind } from './types';
-import { Milestone, actions, useStore } from './engine/store';
+import { BADGES, Milestone, useStore } from './engine/store';
+import { KIND_NAME } from './engine/items';
 import { SavedRound, loadRound } from './engine/resume';
 import { stopSpeak } from './engine/speech';
 import { Overlays, askPin, fireConfetti } from './components/ui';
 import { confirmLeave } from './ace/SaveBar';
+import { initCelebration, migrateRecords } from './ace/wallet';
+import { startAceSync } from './ace/aceSync';
+import { AceRewardsSheet } from './ace/Rewards';
+import { clearPaid, usePlayGate } from './ace/playground';
 import ChildHome from './screens/ChildHome';
 import Dogam from './screens/Dogam';
 import Parent from './screens/Parent';
 import Play from './screens/Play';
 
 type View = 'home' | 'dogam' | 'parent' | 'play';
-interface Round { key: number; kind: RoundKind; extra: boolean; resume: SavedRound | null }
+interface Round { key: number; kind: RoundKind; resume: SavedRound | null }
+
+initCelebration();          // 처음이면 지금까지 모은 별은 조용히 '축하 완료'로
+migrateRecords('korean');   // 처음 한 번: 연결 전에 푼 국어 기록도 별에 들어가게 서버로 올림
 
 export default function App() {
-  const { pin } = useStore();
+  const { pin, config } = useStore();
+  const [rewards, setRewards] = useState(false);
+  const play = usePlayGate('korean');
   const [view, setView] = useState<View>('home');
   const [round, setRound] = useState<Round | null>(null);
   const [milestone, setMilestone] = useState<Milestone | null>(null);
@@ -22,7 +32,7 @@ export default function App() {
   const viewRef = useRef(view); viewRef.current = view;
   const guard = useRef(false);
 
-  useEffect(() => { document.getElementById('loading-fallback')?.remove(); }, []);
+  useEffect(() => { startAceSync({ pullMath: true }); document.getElementById('loading-fallback')?.remove(); }, []);
   // 기기의 뒤로가기: 풀이 중이면 확인창, 다른 화면이면 홈으로 (홈에서는 앱을 나감)
   useEffect(() => {
     const hold = () => { history.pushState({ korean: 1 }, ''); guard.current = true; };
@@ -40,12 +50,12 @@ export default function App() {
     else if (view === 'home' && guard.current) { guard.current = false; history.back(); }
   }, [view]);
 
+  const begin = (kind: RoundKind, resume: SavedRound | null = null) => { stopSpeak(); setRound({ key: Date.now(), kind, resume }); setView('play'); };
+  /** 놀이터는 메뉴마다 하루 2번 그냥, 그 뒤로는 별 1개 또는 부모님 허락 (에이스 공통 규칙) */
   const start = (kind: RoundKind) => {
-    stopSpeak();
-    setRound({ key: Date.now(), kind, extra: kind !== 'daily' && actions.startPlay(kind), resume: null });
-    setView('play');
+    if (kind === 'daily') { clearPaid('korean'); begin(kind); } else play.gate(kind, KIND_NAME[kind], () => begin(kind));
   };
-  const resume = () => { const r = loadRound(); if (r) { setRound({ key: Date.now(), kind: r.kind, extra: r.extra, resume: r }); setView('play'); } };
+  const resume = () => { const r = loadRound(); if (r) begin(r.kind, r); };
   const home = () => { stopSpeak(); setView('home'); };
 
   return (
@@ -53,17 +63,20 @@ export default function App() {
       <Overlays pin={pin} />
       {view === 'parent' ? <Parent onHome={home} /> : (
         <div className="h-[100dvh] bg-gradient-to-b from-brand-50 to-white flex flex-col overflow-hidden">
-          {view === 'home' && <ChildHome onParent={() => askPin('', () => setView('parent'))} onDaily={() => start('daily')} onMenu={start} onResume={resume} onDogam={() => setView('dogam')} />}
+          {view === 'home' && <ChildHome onParent={() => askPin('', () => setView('parent'))} onDaily={() => start('daily')} onMenu={start} onResume={resume} onDogam={() => setView('dogam')} onRewards={() => setRewards(true)} />}
           {view === 'dogam' && <Dogam onBack={home} />}
-          {view === 'play' && round && <Play key={round.key} kind={round.kind} extra={round.extra} resume={round.resume} backRef={playBack} onExit={home} onAgain={() => start(round.kind)}
+          {view === 'play' && round && <Play key={round.key} kind={round.kind} resume={round.resume} backRef={playBack} onExit={home} onAgain={() => start(round.kind)}
             onMilestone={m => { setMilestone(m); fireConfetti('big'); }} />}
         </div>
       )}
+      {play.dialog}
+      <AceRewardsSheet open={rewards && view === 'home'} onClose={() => setRewards(false)} childName={config.childName} subject="korean" badges={BADGES} />
       {milestone && (
         <div className="fixed inset-0 z-[120] bg-slate-900/60 flex items-center justify-center p-6" onClick={() => setMilestone(null)}>
           <div role="dialog" aria-label="축하해요" onClick={e => e.stopPropagation()} className="bg-white rounded-[2.5rem] p-9 max-w-sm w-full text-center shadow-2xl animate-slide-up break-keep">
-            <div className="text-7xl mb-4">{milestone.badge ? '🏅' : '🎉'}</div>
-            <h2 className="text-3xl font-black">{milestone.value ? `국어 별 ${milestone.value}개를 모았어!` : '새 뱃지!'}</h2>
+            <div className="text-7xl mb-4">{milestone.hall ? '👑' : milestone.value ? '🎉' : '🏅'}</div>
+            <h2 className="text-3xl font-black">{milestone.hall ? '명예의 전당!' : milestone.value ? `별 ${milestone.value}개를 모았어!` : '새 뱃지!'}</h2>
+            {milestone.value > 0 && <p className="text-slate-600 font-medium mt-2">모든 과목에서 모은 별이 {milestone.value}개가 됐어요</p>}
             {milestone.badge && <p className="text-slate-600 font-medium mt-2">뱃지 <b className="text-brand-700">‘{milestone.badge}’</b>를 받았어요!</p>}
             <button onClick={() => setMilestone(null)} className="btn-primary w-full mt-6 py-4 text-lg">좋아!</button>
           </div>
