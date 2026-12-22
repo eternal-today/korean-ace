@@ -1,0 +1,63 @@
+// 문제 자료와 출제 검사: npm test
+import { build } from 'esbuild';
+import { pathToFileURL } from 'node:url';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as pj } from 'node:path';
+
+const out = pj(mkdtempSync(pj(tmpdir(), 'korean-')), 'b.mjs');
+await build({
+  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/engine/srs';", resolveDir: process.cwd(), loader: 'ts' },
+  bundle: true, format: 'esm', outfile: out,
+});
+const m = await import(pathToFileURL(out));
+const errs = [];
+const ok = (c, msg) => { if (!c) errs.push(msg); };
+const uniq = a => new Set(a).size === a.length;
+
+// 한글: 모든 글자를 나눴다 합치면 그대로
+for (let c = 0xac00; c <= 0xd7a3; c++) { const s = String.fromCharCode(c); if (m.join(m.split(s)) !== s) { ok(false, `한글 ${s}`); break; } }
+ok(m.weakSpots('밖', '박').join() === '받침' && m.weakSpots('개', '게').join() === 'ㅐ와 ㅔ' && m.weakSpots('찮', '찬').join() === '겹받침', '틀린 곳 이름');
+
+ok(uniq(m.ITEMS.map(i => i.id)), 'id 겹침');
+for (const i of m.ITEMS) {
+  if (i.kind === 'build') ok([...i.word].every(m.isSyllable), `조립할 수 없는 낱말 ${i.id}`);
+  if (i.kind === 'spell') {
+    ok(i.at >= 0 && i.tip, `틀린 낱말 표시·설명 없음 ${i.id}`);
+    ok(i.choices.length === 3 && uniq(i.choices), `보기 ${i.id}`);
+    ok(!i.choices.includes(i.tokens[i.at].replace(/[.]$/, '')), `문장의 틀린 낱말이 보기에도 있음 ${i.id}`);
+    ok(!/[.]/.test(i.right), `마침표 ${i.id}`);
+  }
+  if (i.kind === 'mean') ok(i.choices.length === 4 && uniq(i.choices) && i.tip, `보기·설명 ${i.id}`);
+  if (i.kind === 'sent') {
+    ok(uniq(i.tokens) && i.tokens.length >= 3 && i.tokens.length <= 6, `카드 ${i.id}`);
+    ok(i.tokens.at(-1).endsWith('.') && i.orders.every(o => o.at(-1) === i.tokens.length - 1 && uniq(o)), `순서 ${i.id}`);
+    ok(i.orders.some(o => o.every((v, k) => v === k)), `본디 순서가 정답이 아님 ${i.id}`);
+  }
+}
+for (const t of m.THEMES) for (const k of ['words', 'spell', 'mean', 'sent']) ok(t[k].length >= 10, `주제 ${t.no} ${k} ${t[k].length}개`);
+
+// 출제: 주제·난이도·종류·문제 수마다, 30판을 이어서 풀어 봄
+const mixes = { build: true, spell: true, mean: true, sent: true };
+let rounds = 0;
+for (const theme of [1, 2, 3, 4]) for (const difficulty of [1, 2]) for (const kind of ['daily', ...m.KINDS]) for (const count of [5, 10, 30]) {
+  const cards = {};
+  for (let r = 0; r < 30; r++) {
+    const qs = m.planRound({ theme, difficulty, count, mix: mixes, childName: '' }, cards, kind);
+    rounds++;
+    ok(qs.length >= Math.min(count, 10) && qs.length <= count, `문제 수 ${kind} ${count} → ${qs.length}`);
+    ok(uniq(qs.map(q => q.item.id)), `한 판에 같은 문제 ${kind}`);
+    if (r === 0 && kind === 'daily') ok(m.KINDS.every(k => qs.some(q => q.item.kind === k)), '오늘의 한 판에 빠진 메뉴');
+    for (const q of qs) {
+      ok(q.item.theme <= theme, '아직 열지 않은 주제');
+      if (q.item.kind === 'build') [...q.item.word].forEach((ch, n) => {
+        const j = m.split(ch), t = q.tiles[n];
+        for (const p of ['cho', 'jung', 'jong']) ok(t[p].includes(j[p]) && uniq(t[p]) && t[p].length === (difficulty === 1 ? 4 : 6), `타일 ${q.item.word} ${p} ${t[p]}`);
+      });
+      if (q.item.kind === 'sent') ok(!q.item.orders.some(o => o.every((v, k) => v === q.deck[k])), `카드가 처음부터 정답 순서 ${q.item.id}`);
+      cards[q.item.id] = m.applyAnswer(cards[q.item.id], Math.random() < 0.7, false);
+    }
+  }
+}
+if (errs.length) { console.error([...new Set(errs)].join('\n')); process.exit(1); }
+console.log(`문제 ${m.ITEMS.length}개, 출제 ${rounds}판 검사 통과`);
