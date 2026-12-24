@@ -37,10 +37,12 @@ function tidyConfig(c: Partial<Config>): Config {
     count: clamp(c.count || 10, MIN_COUNT, MAX_COUNT), theme: clamp(c.theme || 1, 1, THEMES.length), mix,
   };
 }
+/** 낱말을 쓰던 예전 받아쓰기(words)는 버림 */
+const tidySheet = (s: any): Sheet | null => (Array.isArray(s?.lines) ? s : null);
 function load(): State {
   let pin = '1234';
   try { pin = localStorage.getItem(K.pin) || pin; } catch { /* 없음 */ }
-  return { config: tidyConfig(read(K.config, {})), cards: read(K.cards, {}), records: read(K.records, []), pin, sheet: read(K.sheet, null), debates: read(K.debates, []) };
+  return { config: tidyConfig(read(K.config, {})), cards: read(K.cards, {}), records: read(K.records, []), pin, sheet: tidySheet(read<any>(K.sheet, null)), debates: read(K.debates, []) };
 }
 
 let state = load();

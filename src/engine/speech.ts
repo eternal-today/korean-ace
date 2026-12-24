@@ -25,25 +25,25 @@ export function stopSpeak() {
 }
 
 /** 저장한 소리 틀기. 틀지 못하면 false */
-function play(blob: Blob): Promise<boolean> {
+function play(blob: Blob, slow: number): Promise<boolean> {
   return new Promise(resolve => {
     const url = URL.createObjectURL(blob), a = new Audio(url);
     const end = (ok: boolean) => { URL.revokeObjectURL(url); if (playing === a) playing = null; resolve(ok); };
     playing = a;
-    a.playbackRate = SPEEDS[speedNo()].clip;   // 높낮이는 그대로 두고 빠르기만 바뀜
+    a.playbackRate = SPEEDS[speedNo()].clip * slow;   // 높낮이는 그대로 두고 빠르기만 바뀜
     a.onended = () => end(true); a.onpause = () => end(true); a.onerror = () => end(false);
     a.play().catch(() => end(false));
   });
 }
 /** 기기 음성으로 읽기 */
-function utter(text: string): Promise<void> {
+function utter(text: string, slow: number): Promise<void> {
   return new Promise(resolve => {
     if (!canSpeak()) return resolve();
     try {
       const u = new SpeechSynthesisUtterance(text);
       const v = koVoice();
       if (v) u.voice = v;
-      u.lang = 'ko-KR'; u.rate = SPEEDS[speedNo()].tts;
+      u.lang = 'ko-KR'; u.rate = SPEEDS[speedNo()].tts * slow;
       u.onend = u.onerror = () => resolve();
       window.speechSynthesis.speak(u);
     } catch { resolve(); }
@@ -53,8 +53,10 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** 차례로 읽기 (사이에 조금 쉼). 예: 낱말 → 문장 → 낱말. Gemini 목소리를 켰으면 저장한 소리로, 없는 것만 기기 음성으로 */
 export const speak = (...parts: string[]) => say(voiceOn(), parts);
-/** 부모님 화면에서 두 목소리를 견주어 들을 때 */
-export async function say(gemini: boolean, parts: string[]) {
+/** 받아쓰기의 '천천히 듣기' */
+export const speakSlow = (text: string) => say(voiceOn(), [text], 0.7);
+/** gemini: 저장한 소리를 쓸지 (부모님 화면에서 두 목소리를 견주어 들을 때 정함), slow: 평소보다 느리게 (1이 평소) */
+export async function say(gemini: boolean, parts: string[], slow = 1) {
   stopSpeak();
   const my = seq;
   await wait(AFTER_CANCEL_MS);
@@ -62,7 +64,7 @@ export async function say(gemini: boolean, parts: string[]) {
     if (my !== seq) return;
     const clip = gemini ? await getClip(text) : undefined;
     if (my !== seq) return;
-    if (!clip || !(await play(clip))) { if (my !== seq) return; await utter(text); }
+    if (!clip || !(await play(clip, slow))) { if (my !== seq) return; await utter(text, slow); }
     if (my !== seq) return;
     await wait(350);
   }

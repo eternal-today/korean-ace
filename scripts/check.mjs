@@ -62,19 +62,22 @@ for (const theme of [1, 2, 3, 4]) for (const kind of ['daily', ...m.KINDS]) for 
     }
   }
 }
-// 공책 받아쓰기: 한 장에 5개, 맞힌 수를 이어서 세어 5개마다 별 1개
+// 공책 받아쓰기: 문장 3개, 맞힌 낱말을 이어서 세어 5개마다 별 1개
 {
   let cards = {}, records = [], right = 0;
   for (let r = 0; r < 200; r++) {
     const sheet = m.newSheet({ theme: 1 + (r % 4), count: 10, mix: mixes, childName: '' }, cards);
-    ok(sheet.words.length === m.NOTE_WORDS && uniq(sheet.words.map(w => w.id)), '받아쓰기 낱말 수');
-    const g = m.gradeSheet(sheet, sheet.words.map(w => (Math.random() < 0.4 ? [w.word.length - 1] : [])), records, cards);
-    right += g.record.correct; cards = g.cards; records = [g.record, ...records];
+    ok(sheet.lines.length === m.NOTE_LINES && uniq(sheet.lines.map(l => l.text)), '받아쓰기 문장 수');
+    ok(sheet.lines.every(l => m.wordsOf(l.text).length >= 2 && (!l.buildId || l.text.slice(l.at, l.at + l.len) === m.ITEM_BY_ID[l.buildId].word)), '받아쓰기 문장이나 낱말 자리');
+    const wrong = sheet.lines.map(l => (Math.random() < 0.4 ? [l.at ?? 0] : []));
+    const g = m.gradeSheet(sheet, wrong, records, cards);
+    ok(g.record.total - g.record.correct === wrong.filter(w => w.length).length, '틀린 낱말 수');
+    right += g.record.correct; cards = { ...cards, ...g.cards }; records = [g.record, ...records];
     ok(records.reduce((a, x) => a + x.stars, 0) === Math.floor(right / 5), `받아쓰기 별 ${right}`);
-    ok(sheet.words.every((w, i) => g.record.items[i].ok || cards[w.id].box === 1), '틀린 낱말이 복습에 들어가지 않음');
+    ok(sheet.lines.every((l, i) => !wrong[i].length || (cards[l.id].box === 1 && (!l.buildId || cards[l.buildId].box === 1))), '틀린 것이 복습에 들어가지 않음');
   }
-  const bad = { wrong: 1, box: 1, due: 0, seen: 1, last: 1 }, one = m.ITEMS.find(i => i.kind === 'build' && i.theme === 1);
-  ok(m.newSheet({ theme: 1 }, { [one.id]: bad }).words[0].id === one.id, '틀린 낱말이 먼저 나오지 않음');
+  const line = m.newSheet({ theme: 1 }, {}).lines[2];
+  ok(m.newSheet({ theme: 1 }, { [line.id]: { wrong: 1, box: 1, due: 0, seen: 1, last: 1 } }).lines[0].id === line.id, '틀린 문장이 먼저 나오지 않음');
 }
 ok(m.TOPICS.length === m.THEMES.length && m.TOPICS.every((t, i) => t.title === m.THEMES[i].title && t.questions.length >= 3), '토론 주제가 이번 주 주제와 다름');
 

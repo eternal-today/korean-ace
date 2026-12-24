@@ -38,8 +38,10 @@ export interface Config {
   mix: Record<Kind, boolean>;   // 오늘의 한 판에 섞을 메뉴
 }
 
-/** 공책 받아쓰기 한 장 (이 기기에만 저장). step: 지금 쓰는 낱말 번호, 끝까지 쓰면 words.length → 채점을 기다림 */
-export interface Sheet { ts: number; words: BuildItem[]; step: number }
+/** 받아쓰기 문장. buildId·at·len: 글자 조립에 나온 낱말이 들어 있으면 그 카드와 자리 */
+export interface SheetLine { id: string; text: string; buildId?: string; at?: number; len?: number }
+/** 공책 받아쓰기 한 장 (이 기기에만 저장). step: 지금 쓰는 문장 번호, 끝까지 쓰면 lines.length → 채점을 기다림 */
+export interface Sheet { ts: number; lines: SheetLine[]; step: number }
 
 export type Side = 0 | 1;
 export interface Turn { who: 'child' | 'parent' | 'ai'; text: string }
