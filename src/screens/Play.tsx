@@ -5,7 +5,7 @@ import { CheckCircle2, Flame, Home, RotateCcw, Star, XCircle } from 'lucide-reac
 import { RoundItem, RoundKind, RoundRecord } from '../types';
 import { FREE_HINTS, Milestone, actions, getState } from '../engine/store';
 import { planRound, toQuestion } from '../engine/quiz';
-import { KIND_NAME, answerOf, askOf } from '../engine/items';
+import { KIND_NAME, answerOf, saidOf, askOf } from '../engine/items';
 import { applyAnswer } from '../engine/srs';
 import { spendHint } from '../ace/wallet';
 import { paidRound } from '../ace/playground';
@@ -76,7 +76,7 @@ export default function Play({ kind, resume, backRef, onExit, onAgain, onMilesto
     const it = q.item;
     // 힌트를 보고 맞힌 것은 몰랐던 것으로 보고 복습에 넣음 (별 계산에서는 맞힌 것으로 셈)
     actions.setCard(it.id, applyAnswer(getState().cards[it.id], a.ok && !a.hint, false));
-    setItems([...items, { id: it.id, kind: it.kind, q: askOf(it), ans: answerOf(it), val: a.val, ok: a.ok, hint: a.hint, weak: a.ok ? [] : a.weak }]);
+    setItems([...items, { id: it.id, kind: it.kind, q: askOf(it), ans: it.kind === 'sent' ? saidOf(it, a.ok, a.val) : answerOf(it), val: a.val, ok: a.ok, hint: a.hint, weak: a.ok ? [] : a.weak }]);
     const c = a.ok ? combo + 1 : 0;
     setCombo(c); setMaxCombo(Math.max(maxCombo, c));
   };

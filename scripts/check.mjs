@@ -33,6 +33,8 @@ for (const i of m.ITEMS) {
     ok(uniq(i.tokens) && i.tokens.length >= 3 && i.tokens.length <= 6, `카드 ${i.id}`);
     ok(i.tokens.at(-1).endsWith('.') && i.orders.every(o => o.at(-1) === i.tokens.length - 1 && uniq(o)), `순서 ${i.id}`);
     ok(i.orders.some(o => o.every((v, k) => v === k)), `본디 순서가 정답이 아님 ${i.id}`);
+    // 2026-12-24: 순서를 바꿔 맞혔는데 기본 문장을 읽어 준 일
+    for (const o of i.orders) { const val = o.map(k => i.tokens[k]).join(' '); ok(m.saidOf(i, true, val) === val, `아이 문장과 다르게 읽음 ${val}`); }
   }
 }
 for (const t of m.THEMES) for (const k of ['words', 'spell', 'mean', 'sent']) ok(t[k].length >= 10, `주제 ${t.no} ${k} ${t[k].length}개`);

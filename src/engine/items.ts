@@ -46,6 +46,8 @@ export function fullText(i: Item): string {
   if (i.kind === 'mean') return i.ask.includes('___') ? i.ask.replace('___', i.right) : `${i.ask.replace('은?', '은')} ${i.right}`;
   return i.tokens.join(' ');
 }
+/** 답한 뒤 읽어 주거나 기록에 남길 말. 문장 만들기는 순서가 달라도 정답이 있어, 맞았으면 아이가 만든 문장 그대로 */
+export const saidOf = (i: Item, ok: boolean, val: string) => (i.kind === 'sent' && ok ? val : fullText(i));
 export const answerOf = (i: Item) => (i.kind === 'build' ? i.word : i.kind === 'sent' ? i.tokens.join(' ') : i.right);
 /** 결과·기록에 적을 짧은 문제 이름 */
 export const askOf = (i: Item) => (i.kind === 'build' ? `${i.before}□${i.after}` : i.kind === 'spell' ? i.tokens.join(' ') : i.kind === 'mean' ? i.ask : '낱말을 차례대로 놓기');

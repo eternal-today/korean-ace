@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
 import { BuildItem, MeanItem, Question, SentItem, SpellItem } from '../types';
 import { Jamo, join, split, weakSpots } from '../engine/hangul';
-import { fullText } from '../engine/items';
+import { fullText, saidOf } from '../engine/items';
 import { speak } from '../engine/speech';
 import { Explain, Frame } from '../components/Frame';
 import { tap, toast } from '../components/ui';
@@ -32,7 +32,7 @@ function useShell(p: QProps) {
     submit(right: boolean, val: string, weak: string[]) {
       if (done || Date.now() < ready.current) return;
       wait(); setOk(right);
-      speak(fullText(p.q.item));
+      speak(saidOf(p.q.item, right, val));
       p.onAnswer({ ok: right, val, weak, hint: hinted });
     },
     next() { if (Date.now() >= ready.current) p.onNext(); },
@@ -225,6 +225,7 @@ function Sent(p: QProps) {
   const s = useShell(p);
   const [put, setPut] = useState<number[]>([]);
   const n = item.tokens.length;
+  const made = put.map(i => item.tokens[i]).join(' ');
   const fits = (list: number[]) => item.orders.find(o => list.every((v, k) => v === o[k]));
   const hint = () => {
     // 맞게 놓은 데까지 남기고 다음 카드 하나를 놓아 줌
@@ -242,7 +243,7 @@ function Sent(p: QProps) {
               className={`h-16 max-sm:h-11 rounded-2xl border-[3px] px-4 max-sm:px-3 font-black text-[clamp(1.35rem,4.2vmin,2rem)] ${s.done ? tone(s.ok ? 'right' : 'wrong') : 'bg-brand-50 border-brand-200'}`}>{item.tokens[put[i]]}</button>)}
         </div>
         {!s.done && <div className="text-sm font-bold text-slate-500">놓은 낱말을 누르면 다시 돌아가요</div>}
-        {s.done && <><Explain ok={!!s.ok} title={s.ok ? PRAISE[item.id.length % 3] : '이렇게 말하면 자연스러워요'}>{!s.ok && fullText(item)}</Explain><Listen onPress={() => speak(s.ok ? put.map(i => item.tokens[i]).join(' ') : fullText(item))} /></>}
+        {s.done && <><Explain ok={!!s.ok} title={s.ok ? PRAISE[item.id.length % 3] : '이렇게 말하면 자연스러워요'}>{!s.ok && fullText(item)}</Explain><Listen onPress={() => speak(saidOf(item, !!s.ok, made))} /></>}
       </>}
       answer={<div className="flex-1 min-h-0 grid grid-cols-2 gap-2.5 auto-rows-fr">
         {p.q.deck.map(i => {
@@ -254,7 +255,7 @@ function Sent(p: QProps) {
         })}
       </div>}
       hint={s.hint(hint)} reset={s.done ? null : { label: '처음부터', onPress: () => setPut([]) }}
-      main={mainOf(s, '확인', put.length === n, () => s.submit(!!fits(put), put.map(i => item.tokens[i]).join(' '), ['문장 순서']))} />
+      main={mainOf(s, '확인', put.length === n, () => s.submit(!!fits(put), made, ['문장 순서']))} />
   );
 }
 
