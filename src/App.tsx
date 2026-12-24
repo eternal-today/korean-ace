@@ -4,6 +4,7 @@ import { BADGES, Milestone, useStore } from './engine/store';
 import { KIND_NAME } from './engine/items';
 import { SavedRound, loadRound } from './engine/resume';
 import { stopSpeak } from './engine/speech';
+import { checkJobs } from './engine/voice';
 import { Overlays, askPin, fireConfetti } from './components/ui';
 import { confirmLeave } from './ace/SaveBar';
 import { initCelebration, migrateRecords } from './ace/wallet';
@@ -33,6 +34,8 @@ export default function App() {
   const guard = useRef(false);
 
   useEffect(() => { startAceSync({ pullMath: true }); document.getElementById('loading-fallback')?.remove(); }, []);
+  // 맡겨 둔 Gemini 소리가 다 됐으면 받아 옴
+  useEffect(() => { checkJobs(); const t = setInterval(checkJobs, 30000); return () => clearInterval(t); }, []);
   // 기기의 뒤로가기: 풀이 중이면 확인창, 다른 화면이면 홈으로 (홈에서는 앱을 나감)
   useEffect(() => {
     const hold = () => { history.pushState({ korean: 1 }, ''); guard.current = true; };
