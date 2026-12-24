@@ -38,7 +38,7 @@ export function toQuestion(item: Item, isReview: boolean, difficulty: number): Q
   return {
     item, isReview,
     choices: item.kind === 'spell' || item.kind === 'mean' ? shuffle(item.choices) : [],
-    tiles: item.kind === 'build' ? [...item.word].map(ch => makeTiles(ch, difficulty === 1 ? 4 : 6)) : [],
+    tiles: item.kind === 'build' ? makeTiles(item.word, difficulty === 1 ? 4 : 6) : null,
     deck: item.kind === 'sent' ? deckOf(item.tokens.length, item.orders) : [],
   };
 }

@@ -15,7 +15,7 @@ export interface SentItem extends Base { kind: 'sent'; tokens: string[]; orders:
 export type Item = BuildItem | SpellItem | MeanItem | SentItem;
 
 /** 출제된 문제: 섞은 보기·타일을 함께 담아 이어서 풀 때 그대로 나오게 함 */
-export type Question = { item: Item; isReview: boolean; choices: string[]; tiles: Tiles[]; deck: number[] };
+export type Question = { item: Item; isReview: boolean; choices: string[]; tiles: Tiles | null; deck: number[] };
 export interface Tiles { cho: string[]; jung: string[]; jong: string[] }
 
 export interface RoundItem { id: string; kind: Kind; q: string; ans: string; val: string; ok: boolean; hint: boolean; weak: string[] }

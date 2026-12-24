@@ -50,10 +50,10 @@ for (const theme of [1, 2, 3, 4]) for (const difficulty of [1, 2]) for (const ki
     if (r === 0 && kind === 'daily') ok(m.KINDS.every(k => qs.some(q => q.item.kind === k)), '오늘의 한 판에 빠진 메뉴');
     for (const q of qs) {
       ok(q.item.theme <= theme, '아직 열지 않은 주제');
-      if (q.item.kind === 'build') [...q.item.word].forEach((ch, n) => {
-        const j = m.split(ch), t = q.tiles[n];
-        for (const p of ['cho', 'jung', 'jong']) ok(t[p].includes(j[p]) && uniq(t[p]) && t[p].length === (difficulty === 1 ? 4 : 6), `타일 ${q.item.word} ${p} ${t[p]}`);
-      });
+      if (q.item.kind === 'build') for (const p of ['cho', 'jung', 'jong']) {
+        const need = [...new Set([...q.item.word].map(ch => m.split(ch)[p]).filter(Boolean))], t = q.tiles[p];
+        ok(need.every(x => t.includes(x)) && uniq(t) && t.every(Boolean) && t.length === Math.max(difficulty === 1 ? 4 : 6, need.length + 1), `타일 ${q.item.word} ${p} ${t}`);
+      }
       if (q.item.kind === 'sent') ok(!q.item.orders.some(o => o.every((v, k) => v === q.deck[k])), `카드가 처음부터 정답 순서 ${q.item.id}`);
       cards[q.item.id] = m.applyAnswer(cards[q.item.id], Math.random() < 0.7, false);
     }

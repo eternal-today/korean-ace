@@ -89,26 +89,30 @@ function Build(p: QProps) {
   const right = [...item.word];
   const [made, setMade] = useState<Partial<Jamo>[]>(right.map(() => ({})));
   const [at, setAt] = useState(0);
+  const [fixing, setFixing] = useState(false);   // 글자 칸을 직접 눌러 고치는 중 → 첫소리를 골라도 다음 글자로 넘어가지 않음
   const say = () => speak(item.word, fullText(item), item.word);
   useEffect(() => { const t = setTimeout(say, 350); return () => clearTimeout(t); }, []);
 
-  const full = (m: Partial<Jamo>) => !!(m.cho && m.jung && m.jong);
+  const full = (m: Partial<Jamo>) => !!(m.cho && m.jung);   // 받침은 있을 때만 고름
   const val = made.map(join).join('');
   const turn = PARTS.find(x => !made[at][x.key])?.key;
   const put = (key: keyof Jamo, v: string) => {
     if (s.done) return;
     s.wait();
-    const next = made.map((m, i) => (i === at ? { ...m, [key]: v } : m));
-    setMade(next);
-    if (full(next[at])) { const n = next.findIndex(m => !full(m)); if (n >= 0) setAt(n); }   // 한 글자를 다 만들면 다음 글자로
+    // 자판처럼: 글자가 되어 있는데 첫소리를 또 고르면 다음 빈 글자의 첫소리로 봄
+    const empty = made.findIndex((m, i) => i > at && !m.cho && !m.jung);
+    const to = key === 'cho' && !fixing && full(made[at]) && empty >= 0 ? empty : at;
+    const same = key === 'jong' && made[to].jong === v;   // 고른 받침을 다시 누르면 뺌
+    const next = made.map((m, i) => (i === to ? { ...m, [key]: same ? '' : v } : m));
+    setMade(next); setAt(to);
   };
   const hint = () => {
     // 지금 글자부터 보며, 비었거나 틀린 조각 하나를 바르게 놓아 줌
     for (const i of [at, ...made.keys()]) for (const x of PARTS) {
       const r = split(right[i])[x.key];
-      if (made[i][x.key] !== r) {
+      if ((made[i][x.key] || '') !== r) {
         const next = made.map((m, k) => (k === i ? { ...m, [x.key]: r } : m));
-        return () => { setMade(next); setAt(full(next[i]) ? Math.max(0, next.findIndex(m => !full(m))) : i); };
+        return () => { setMade(next); setAt(i); setFixing(false); };
       }
     }
     return null;
@@ -123,7 +127,7 @@ function Build(p: QProps) {
           {right.map((ch, i) => {
             const j = made[i], bad = s.done && val[i] !== ch;
             return (
-              <button key={i} disabled={s.done} onClick={() => setAt(i)} aria-label={`${i + 1}번째 글자 ${join(j) || '빈칸'}`}
+              <button key={i} disabled={s.done} onClick={() => { setAt(i); setFixing(full(j)); }} aria-label={`${i + 1}번째 글자 ${join(j) || '빈칸'}`}
                 className={`rounded-3xl border-[3px] flex items-center justify-center font-black ${right.length > 3 ? 'w-[18vmin] h-[18vmin]' : 'w-[22vmin] h-[22vmin]'} max-w-36 max-h-36 text-[min(13vmin,5.5rem)] ${s.done ? tone(bad ? 'wrong' : 'right') : i === at ? 'border-dashed border-brand-500 bg-white' : full(j) ? 'border-brand-200 bg-brand-50' : 'border-slate-200 bg-slate-50'}`}>
                 {join(j)}
               </button>
@@ -133,18 +137,18 @@ function Build(p: QProps) {
         <div className="text-xl max-sm:text-lg font-bold text-slate-700">{item.before}<span className="inline-block min-w-20 border-b-[3px] border-brand-500 px-1 text-brand-700">{s.done ? item.word : '\u00a0'}</span>{item.after}</div>
         {s.done && (s.ok ? <Explain ok title={PRAISE[item.word.length % 3]} /> : <Explain ok={false} title={`바른 글자는 ‘${item.word}’`}>다시 볼 곳: {weak.join(', ')}</Explain>)}
       </>}
-      answer={PARTS.map((x, row) => (
+      answer={PARTS.map(x => (
         <div key={x.key} className={`flex-1 min-h-0 rounded-3xl border-2 px-3 py-2 max-sm:py-1.5 flex flex-col justify-center gap-1.5 max-sm:gap-1 ${!s.done && turn === x.key ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white'}`}>
-          <div className={`text-sm font-black ${!s.done && turn === x.key ? 'text-brand-700' : 'text-slate-500'}`}>{x.name}{!s.done && turn === x.key && ' — 지금 고를 차례'}</div>
-          <div className="grid gap-2 flex-1 min-h-11 max-sm:min-h-9 max-h-24" style={{ gridTemplateColumns: `repeat(${p.q.tiles[at][x.key].length}, minmax(0, 1fr))` }}>
-            {p.q.tiles[at][x.key].map(t => (
-              <button key={`${at}${t}`} disabled={s.done} aria-pressed={made[at][x.key] === t} aria-label={`${x.name} ${t}`} {...tap(() => put(x.key, t))}
-                className={`rounded-2xl border-2 font-black select-none ${row === 2 && t.length > 1 ? 'text-base' : 'text-[clamp(1.4rem,4.5vmin,2.1rem)]'} ${tone(made[at][x.key] === t ? 'sel' : s.done ? 'dim' : 'idle')}`}>{t}</button>
+          <div className={`text-sm font-black ${!s.done && turn === x.key ? 'text-brand-700' : 'text-slate-500'}`}>{x.name}{!s.done && turn === x.key && (x.key === 'jong' ? ' — 있으면 골라요' : ' — 지금 고를 차례')}</div>
+          <div className="grid gap-2 flex-1 min-h-11 max-sm:min-h-9 max-h-24" style={{ gridTemplateColumns: `repeat(${p.q.tiles![x.key].length}, minmax(0, 1fr))` }}>
+            {p.q.tiles![x.key].map(t => (
+              <button key={t} disabled={s.done} aria-pressed={made[at][x.key] === t} aria-label={`${x.name} ${t}`} {...tap(() => put(x.key, t))}
+                className={`rounded-2xl border-2 font-black select-none text-[clamp(1.4rem,4.5vmin,2.1rem)] ${tone(made[at][x.key] === t ? 'sel' : s.done ? 'dim' : 'idle')}`}>{t}</button>
             ))}
           </div>
         </div>
       ))}
-      hint={s.hint(hint)} reset={s.done ? null : { label: '다시 고르기', onPress: () => setMade(made.map((m, i) => (i === at ? {} : m))) }}
+      hint={s.hint(hint)} reset={s.done ? null : { label: '다시 고르기', onPress: () => { setMade(made.map((m, i) => (i === at ? {} : m))); setFixing(false); } }}
       main={mainOf(s, '확인', made.every(full), () => s.submit(val === item.word, val, weakSpots(item.word, val)))} />
   );
 }
