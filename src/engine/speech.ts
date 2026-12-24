@@ -12,6 +12,11 @@ export function onVoicesChanged(fn: () => void) {
   window.speechSynthesis.addEventListener?.('voiceschanged', fn);
   return () => window.speechSynthesis.removeEventListener?.('voiceschanged', fn);
 }
+/** 읽는 속도 (이 기기에만 적용). tts: 기기 음성, clip: 저장한 Gemini 소리(원래 조금 천천히 읽게 만들어 둠)를 틀 때 */
+export const SPEEDS = [{ name: '천천히', tts: 0.85, clip: 1 }, { name: '보통', tts: 1, clip: 1.15 }, { name: '빠르게', tts: 1.15, clip: 1.3 }];
+const SPEED = 'korean_voice_speed';
+export const speedNo = () => { try { const n = Number(localStorage.getItem(SPEED) ?? 1); return SPEEDS[n] ? n : 1; } catch { return 1; } };
+export const setSpeedNo = (n: number) => { try { localStorage.setItem(SPEED, String(n)); } catch { /* 무시 */ } };
 let playing: HTMLAudioElement | null = null;
 export function stopSpeak() {
   seq++;
@@ -25,6 +30,7 @@ function play(blob: Blob): Promise<boolean> {
     const url = URL.createObjectURL(blob), a = new Audio(url);
     const end = (ok: boolean) => { URL.revokeObjectURL(url); if (playing === a) playing = null; resolve(ok); };
     playing = a;
+    a.playbackRate = SPEEDS[speedNo()].clip;   // 높낮이는 그대로 두고 빠르기만 바뀜
     a.onended = () => end(true); a.onpause = () => end(true); a.onerror = () => end(false);
     a.play().catch(() => end(false));
   });
@@ -37,7 +43,7 @@ function utter(text: string): Promise<void> {
       const u = new SpeechSynthesisUtterance(text);
       const v = koVoice();
       if (v) u.voice = v;
-      u.lang = 'ko-KR'; u.rate = 0.85;
+      u.lang = 'ko-KR'; u.rate = SPEEDS[speedNo()].tts;
       u.onend = u.onerror = () => resolve();
       window.speechSynthesis.speak(u);
     } catch { resolve(); }
@@ -58,6 +64,6 @@ export async function say(gemini: boolean, parts: string[]) {
     if (my !== seq) return;
     if (!clip || !(await play(clip))) { if (my !== seq) return; await utter(text); }
     if (my !== seq) return;
-    await wait(450);
+    await wait(350);
   }
 }

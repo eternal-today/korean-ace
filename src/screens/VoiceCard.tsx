@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
-import { hasKoreanVoice, say, stopSpeak } from '../engine/speech';
-import { checkJobs, hasGeminiKey, jobs, makeClip, missingOf, onVoiceJobs, orderClips, setVoiceOn, textsOf, voiceOn } from '../engine/voice';
+import { SPEEDS, hasKoreanVoice, say, setSpeedNo, speedNo, stopSpeak } from '../engine/speech';
+import { hasGeminiKey } from '../engine/gemini';
+import { checkJobs, jobs, makeClip, missingOf, onVoiceJobs, orderClips, setVoiceOn, textsOf, voiceOn } from '../engine/voice';
 import { THEMES } from '../data/themes';
 import { Card, Label, pill } from './Parent';
 
@@ -10,6 +11,7 @@ const SAMPLES = ['모자', '이불', '밖'];
 /** 부모님 화면의 소리: 두 목소리 견주어 듣기 → 목소리 고르기 → 열린 주제의 소리 받아 두기 */
 export default function VoiceCard({ theme }: { theme: number }) {
   const [on, setOn] = useState(voiceOn());
+  const [speed, setSpeed] = useState(speedNo());
   const [busy, setBusy] = useState('');          // 만드는 중인 낱말 또는 'order'
   const [error, setError] = useState('');
   const [left, setLeft] = useState<string[] | null>(null);   // 열린 주제에서 아직 받지 않은 말
@@ -50,6 +52,8 @@ export default function VoiceCard({ theme }: { theme: number }) {
       </div>
       {!hasGeminiKey() && <p className="text-xs text-slate-500">Gemini 목소리는 에이스 홈 부모님 화면에 Gemini 키를 넣으면 쓸 수 있어요.</p>}
       {!hasKoreanVoice() && <p className="text-xs text-slate-500">태블릿에서 한국어 목소리를 찾지 못했어요. 태블릿 설정에서 한국어 음성 데이터를 설치해 주세요.</p>}
+      <Label>읽는 속도 (두 목소리 모두, 이 기기에만 적용)</Label>
+      <div className="flex gap-2">{SPEEDS.map((x, n) => <button key={x.name} aria-pressed={speed === n} className={pill(speed === n)} onClick={() => { setSpeedNo(n); setSpeed(n); }}>{x.name}</button>)}</div>
       <Label>문제를 읽어 줄 목소리 (이 기기에만 적용)</Label>
       <div className="flex gap-2">{([[false, '태블릿'], [true, 'Gemini']] as const).map(([v, n]) => <button key={n} aria-pressed={on === v} className={pill(on === v)} onClick={() => { setVoiceOn(v); setOn(v); }}>{n}</button>)}</div>
       {on && left && <>

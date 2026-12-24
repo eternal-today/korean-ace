@@ -4,20 +4,18 @@
  * - 한 낱말씩 부르면 1분·하루 횟수 제한에 걸리므로(2026-12-24 실제로 걸림), 여러 개는 묶음 요청(Batch)으로 맡기고 다 되면 받아 옴
  * - 키는 에이스 홈에 넣어 둔 것을 씀 (src/ace/settings.ts)
  */
-import { geminiKey } from '../ace/settings';
+import { ApiError, call, hasGeminiKey } from './gemini';
 import { ITEMS, saidOf } from './items';
 
 const MODEL = 'gemini-3.8-flash-tts';
 const VOICE = 'Kore';
 const STYLE = '한국 초등학생에게 받아쓰기를 불러 주는 선생님처럼, 표준 발음으로 또박또박 조금 천천히';
-const API = 'https://generativelanguage.googleapis.com/v1beta/';
 const JOBS = 'korean_voice_jobs';   // 맡겨 둔 묶음 [{ name, texts }]
 const JOB_SIZE = 50;                // 묶음 하나에 넣는 수 (결과를 한 번에 내려받으므로 너무 크지 않게)
 const ON = 'korean_voice_on', DB = 'korean_voice', STORE = 'clips';
 
 export const voiceOn = () => { try { return localStorage.getItem(ON) === '1'; } catch { return false; } };
 export const setVoiceOn = (on: boolean) => { try { if (on) localStorage.setItem(ON, '1'); else localStorage.removeItem(ON); } catch { /* 무시 */ } };
-export const hasGeminiKey = () => !!geminiKey();
 
 async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await new Promise<IDBDatabase>((ok, no) => {
@@ -49,19 +47,6 @@ const requestFor = (text: string) => ({
   contents: [{ role: 'user', parts: [{ text, speech_metadata: { style: STYLE } }] }],
   generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { voice: VOICE } } },
 });
-/** Gemini 부르기. 실패하면 부모님이 읽을 수 있는 말로 던짐 */
-class ApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }
-async function call(path: string, body?: object): Promise<any> {
-  const key = geminiKey();
-  if (!key) throw new ApiError('에이스 홈 부모님 화면에 Gemini 키를 먼저 넣어 주세요', 0);
-  let res: Response;
-  try {
-    res = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
-  } catch { throw new ApiError('Gemini에 닿지 못했어요. 인터넷을 확인해 주세요', 0); }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(`${res.status === 429 ? 'Gemini 사용 횟수 제한에 걸렸어요' : 'Gemini 오류'} (${res.status}: ${String(data?.error?.message || '내용 없음').slice(0, 200)})`, res.status);
-  return data;
-}
 function audioOf(response: any): Blob | null {
   const data = response?.candidates?.[0]?.content?.parts?.find((x: any) => x.inlineData?.data)?.inlineData?.data;
   return data ? new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'audio/wav' }) : null;
@@ -121,7 +106,7 @@ async function collect(job: Job): Promise<boolean> {
 let checking = false;
 /** 맡긴 묶음을 모두 확인 (앱을 켤 때와 그 뒤 30초마다, App.tsx) */
 export async function checkJobs() {
-  if (checking || !jobs().length || !geminiKey()) return;
+  if (checking || !jobs().length || !hasGeminiKey()) return;
   checking = true;
   try {
     for (const job of jobs()) {
