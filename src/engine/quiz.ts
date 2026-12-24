@@ -7,7 +7,7 @@
  */
 import { Card, Config, Item, Kind, Question, RoundKind } from '../types';
 import { ITEMS, KINDS } from './items';
-import { makeTiles, shuffle } from './hangul';
+import { shuffle } from './hangul';
 import { dayIndex } from './srs';
 
 const REVIEW_SHARE = 0.6;
@@ -34,11 +34,10 @@ function deckOf(n: number, orders: number[][]): number[] {
   return all.reverse();
 }
 
-export function toQuestion(item: Item, isReview: boolean, difficulty: number): Question {
+export function toQuestion(item: Item, isReview: boolean): Question {
   return {
     item, isReview,
     choices: item.kind === 'spell' || item.kind === 'mean' ? shuffle(item.choices) : [],
-    tiles: item.kind === 'build' ? makeTiles(item.word, difficulty === 1 ? 4 : 6) : null,
     deck: item.kind === 'sent' ? deckOf(item.tokens.length, item.orders) : [],
   };
 }
@@ -50,7 +49,7 @@ export function planRound(config: Config, cards: Record<string, Card>, kind: Rou
   const chosen: { item: Item; isReview: boolean }[] = [];
   for (let r = 0; chosen.length < config.count && lists.some(l => r < l.length); r++)
     for (const l of shuffle(lists)) if (l[r] && chosen.length < config.count) chosen.push(l[r]);
-  return shuffle(chosen).map(x => toQuestion(x.item, x.isReview, config.difficulty));
+  return shuffle(chosen).map(x => toQuestion(x.item, x.isReview));
 }
 
 /** 아이 홈 안내: 이번 주제에서 처음 볼 것, 복습할 것 */

@@ -34,7 +34,7 @@ function tidyConfig(c: Partial<Config>): Config {
   return {
     // 아이 이름은 같은 기기의 다른 에이스에 넣어 둔 값이 있으면 가져옴 (읽기만 함)
     childName: c.childName ?? (read<any>('app_config', {}).childName || read<any>('hanja_config', {}).childName || read<any>('english_config', {}).childName || ''),
-    count: clamp(c.count || 10, MIN_COUNT, MAX_COUNT), difficulty: c.difficulty === 1 ? 1 : 2, theme: clamp(c.theme || 1, 1, THEMES.length), mix,
+    count: clamp(c.count || 10, MIN_COUNT, MAX_COUNT), theme: clamp(c.theme || 1, 1, THEMES.length), mix,
   };
 }
 function load(): State {

@@ -3,9 +3,9 @@
  * 답하면 onAnswer, 「다음」·「알겠어요」를 누르면 onNext.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Delete, Volume2 } from 'lucide-react';
 import { BuildItem, MeanItem, Question, SentItem, SpellItem } from '../types';
-import { Jamo, join, split, weakSpots } from '../engine/hangul';
+import { KEY_ROWS, SHIFTED, isSyllable, keysOf, typed, weakSpots } from '../engine/hangul';
 import { fullText, saidOf } from '../engine/items';
 import { speak } from '../engine/speech';
 import { Explain, Frame } from '../components/Frame';
@@ -82,74 +82,54 @@ function Choices({ list, right, sel, removed, done, onPick }: { list: string[]; 
 }
 
 // ════════ 글자 조립 ════════
-const PARTS: { key: keyof Jamo; name: string }[] = [{ key: 'cho', name: '첫소리' }, { key: 'jung', name: '가운뎃소리' }, { key: 'jong', name: '받침' }];
 function Build(p: QProps) {
   const item = p.q.item as BuildItem;
   const s = useShell(p);
-  const right = [...item.word];
-  const [made, setMade] = useState<Partial<Jamo>[]>(right.map(() => ({})));
-  const [at, setAt] = useState(0);
-  const [fixing, setFixing] = useState(false);   // 글자 칸을 직접 눌러 고치는 중 → 첫소리를 골라도 다음 글자로 넘어가지 않음
+  const right = [...item.word], target = keysOf(item.word);
+  const [keys, setKeys] = useState<string[]>([]);
+  const [shift, setShift] = useState(false);
   const say = () => speak(item.word, fullText(item), item.word);
   useEffect(() => { const t = setTimeout(say, 350); return () => clearTimeout(t); }, []);
 
-  const full = (m: Partial<Jamo>) => !!(m.cho && m.jung);   // 받침은 있을 때만 고름
-  const val = made.map(join).join('');
-  const turn = PARTS.find(x => !made[at][x.key])?.key;
-  const put = (key: keyof Jamo, v: string) => {
+  const made = typed(keys), val = made.join('');
+  const press = (k: string) => {
     if (s.done) return;
-    s.wait();
-    // 자판처럼: 글자가 되어 있는데 첫소리를 또 고르면 다음 빈 글자의 첫소리로 봄
-    const empty = made.findIndex((m, i) => i > at && !m.cho && !m.jung);
-    const to = key === 'cho' && !fixing && full(made[at]) && empty >= 0 ? empty : at;
-    const same = key === 'jong' && made[to].jong === v;   // 고른 받침을 다시 누르면 뺌
-    const next = made.map((m, i) => (i === to ? { ...m, [key]: same ? '' : v } : m));
-    setMade(next); setAt(to);
+    s.wait(); setShift(false);
+    const next = [...keys, k];
+    if (typed(next).length <= right.length) setKeys(next);   // 칸 수보다 길게는 쳐지지 않음
   };
+  const erase = () => { if (!s.done) { s.wait(); setKeys(keys.slice(0, -1)); } };
   const hint = () => {
-    // 지금 글자부터 보며, 비었거나 틀린 조각 하나를 바르게 놓아 줌
-    for (const i of [at, ...made.keys()]) for (const x of PARTS) {
-      const r = split(right[i])[x.key];
-      if ((made[i][x.key] || '') !== r) {
-        const next = made.map((m, k) => (k === i ? { ...m, [x.key]: r } : m));
-        return () => { setMade(next); setAt(i); setFixing(false); };
-      }
-    }
-    return null;
+    // 맞게 친 데까지 남기고 다음 자판 하나를 쳐 줌
+    let n = 0; while (n < keys.length && keys[n] === target[n]) n++;
+    return n === target.length ? null : () => setKeys(target.slice(0, n + 1));
   };
   const weak = s.done && !s.ok ? weakSpots(item.word, val) : [];
+  const key = 'flex-1 min-w-0 rounded-xl sm:rounded-2xl border-2 font-black select-none flex items-center justify-center';
 
   return (
-    <Frame caption="소리를 듣고 글자를 만들어요" foldAnswer tag={s.tag} done={s.done}
+    <Frame caption="소리를 듣고 글자를 써요" foldAnswer tag={s.tag} done={s.done}
       card={<>
         <Listen big={!s.done} onPress={say} />
-        <div className="flex justify-center gap-2">
-          {right.map((ch, i) => {
-            const j = made[i], bad = s.done && val[i] !== ch;
-            return (
-              <button key={i} disabled={s.done} onClick={() => { setAt(i); setFixing(full(j)); }} aria-label={`${i + 1}번째 글자 ${join(j) || '빈칸'}`}
-                className={`rounded-3xl border-[3px] flex items-center justify-center font-black ${right.length > 3 ? 'w-[18vmin] h-[18vmin]' : 'w-[22vmin] h-[22vmin]'} max-w-36 max-h-36 text-[min(13vmin,5.5rem)] ${s.done ? tone(bad ? 'wrong' : 'right') : i === at ? 'border-dashed border-brand-500 bg-white' : full(j) ? 'border-brand-200 bg-brand-50' : 'border-slate-200 bg-slate-50'}`}>
-                {join(j)}
-              </button>
-            );
-          })}
+        <div className="flex justify-center gap-2" role="group" aria-label={`내가 쓴 글자 ${val || '없음'}`}>
+          {right.map((ch, i) => (
+            <div key={i} className={`rounded-3xl border-[3px] flex items-center justify-center font-black ${right.length > 3 ? 'w-[18vmin] h-[18vmin]' : 'w-[22vmin] h-[22vmin]'} max-w-36 max-h-36 text-[min(13vmin,5.5rem)] ${s.done ? tone(made[i] === ch ? 'right' : 'wrong') : i === Math.max(0, made.length - 1) ? 'border-dashed border-brand-500 bg-white' : made[i] ? 'border-brand-200 bg-brand-50' : 'border-slate-200 bg-slate-50'}`}>{made[i]}</div>
+          ))}
         </div>
         <div className="text-xl max-sm:text-lg font-bold text-slate-700">{item.before}<span className="inline-block min-w-20 border-b-[3px] border-brand-500 px-1 text-brand-700">{s.done ? item.word : '\u00a0'}</span>{item.after}</div>
         {s.done && (s.ok ? <Explain ok title={PRAISE[item.word.length % 3]} /> : <Explain ok={false} title={`바른 글자는 ‘${item.word}’`}>다시 볼 곳: {weak.join(', ')}</Explain>)}
       </>}
-      answer={PARTS.map(x => (
-        <div key={x.key} className={`flex-1 min-h-0 rounded-3xl border-2 px-3 py-2 max-sm:py-1.5 flex flex-col justify-center gap-1.5 max-sm:gap-1 ${!s.done && turn === x.key ? 'border-brand-500 bg-brand-50' : 'border-slate-200 bg-white'}`}>
-          <div className={`text-sm font-black ${!s.done && turn === x.key ? 'text-brand-700' : 'text-slate-500'}`}>{x.name}{!s.done && turn === x.key && (x.key === 'jong' ? ' — 있으면 골라요' : ' — 지금 고를 차례')}</div>
-          <div className="grid gap-2 flex-1 min-h-11 max-sm:min-h-9 max-h-24" style={{ gridTemplateColumns: `repeat(${p.q.tiles![x.key].length}, minmax(0, 1fr))` }}>
-            {p.q.tiles![x.key].map(t => (
-              <button key={t} disabled={s.done} aria-pressed={made[at][x.key] === t} aria-label={`${x.name} ${t}`} {...tap(() => put(x.key, t))}
-                className={`rounded-2xl border-2 font-black select-none text-[clamp(1.4rem,4.5vmin,2.1rem)] ${tone(made[at][x.key] === t ? 'sel' : s.done ? 'dim' : 'idle')}`}>{t}</button>
-            ))}
+      answer={<div className="flex-1 min-h-0 max-h-96 my-auto w-full rounded-3xl bg-white border-2 border-slate-200 p-2.5 max-sm:p-1.5 flex flex-col gap-2 max-sm:gap-1.5">
+        {KEY_ROWS.map((row, r) => (
+          <div key={r} className={`flex-1 min-h-0 flex gap-1.5 max-sm:gap-1 ${r === 1 ? 'px-[4.5%]' : ''}`}>
+            {r === 2 && <button disabled={s.done} aria-pressed={shift} aria-label="쌍글자" {...tap(() => setShift(!shift))} className={`${key} !flex-[1.6] text-base max-sm:text-xs ${tone(shift ? 'sel' : s.done ? 'dim' : 'idle')}`}>ㄲㄸ</button>}
+            {[...row].map(k => { const c = (shift && SHIFTED[k]) || k; return <button key={k} disabled={s.done} aria-label={`자판 ${c}`} {...tap(() => press(c))} className={`${key} text-[clamp(1.25rem,4.2vmin,2rem)] ${tone(s.done ? 'dim' : 'idle')} ${shift && SHIFTED[k] ? '!border-brand-500 !text-brand-700' : ''}`}>{c}</button>; })}
+            {r === 2 && <button disabled={s.done || !keys.length} aria-label="하나 지우기" {...tap(erase)} className={`${key} !flex-[1.6] ${tone(s.done || !keys.length ? 'dim' : 'idle')}`}><Delete size={24} /></button>}
           </div>
-        </div>
-      ))}
-      hint={s.hint(hint)} reset={s.done ? null : { label: '다시 고르기', onPress: () => { setMade(made.map((m, i) => (i === at ? {} : m))); setFixing(false); } }}
-      main={mainOf(s, '확인', made.every(full), () => s.submit(val === item.word, val, weakSpots(item.word, val)))} />
+        ))}
+      </div>}
+      hint={s.hint(hint)} reset={s.done ? null : { label: '모두 지우기', onPress: () => setKeys([]) }}
+      main={mainOf(s, '확인', made.length === right.length && made.every(isSyllable), () => s.submit(val === item.word, val, weakSpots(item.word, val)))} />
   );
 }
 

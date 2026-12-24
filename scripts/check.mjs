@@ -17,11 +17,16 @@ const uniq = a => new Set(a).size === a.length;
 
 // 한글: 모든 글자를 나눴다 합치면 그대로
 for (let c = 0xac00; c <= 0xd7a3; c++) { const s = String.fromCharCode(c); if (m.join(m.split(s)) !== s) { ok(false, `한글 ${s}`); break; } }
+// 자판: 눌러야 할 순서대로 치면 그 글자가 되고, 모두 자판에 있는 글자
+const board = new Set([...m.KEY_ROWS.join(''), ...Object.values(m.SHIFTED)]);
+const types = w => m.typed(m.keysOf(w)).join('') === w && m.keysOf(w).every(k => board.has(k));
+for (let c = 0xac00; c <= 0xd7a3; c++) { const s = String.fromCharCode(c), t = s + String.fromCharCode(0xac00 + (c * 7919) % 11172); if (!types(s) || !types(t)) { ok(false, `자판으로 칠 수 없음 ${t}`); break; } }
+ok(m.typed([...'ㅇㅣㅂ']).join() === '입' && m.typed([...'ㅇㅣㅂㅜ']).join() === '이,부', '받침이 다음 글자로 넘어가지 않음');
 ok(m.weakSpots('밖', '박').join() === '받침' && m.weakSpots('개', '게').join() === 'ㅐ와 ㅔ' && m.weakSpots('찮', '찬').join() === '겹받침', '틀린 곳 이름');
 
 ok(uniq(m.ITEMS.map(i => i.id)), 'id 겹침');
 for (const i of m.ITEMS) {
-  if (i.kind === 'build') ok([...i.word].every(m.isSyllable), `조립할 수 없는 낱말 ${i.id}`);
+  if (i.kind === 'build') ok([...i.word].every(m.isSyllable) && types(i.word), `조립할 수 없는 낱말 ${i.id}`);
   if (i.kind === 'spell') {
     ok(i.at >= 0 && i.tip, `틀린 낱말 표시·설명 없음 ${i.id}`);
     ok(i.choices.length === 3 && uniq(i.choices), `보기 ${i.id}`);
@@ -42,20 +47,16 @@ for (const t of m.THEMES) for (const k of ['words', 'spell', 'mean', 'sent']) ok
 // 출제: 주제·난이도·종류·문제 수마다, 30판을 이어서 풀어 봄
 const mixes = { build: true, spell: true, mean: true, sent: true };
 let rounds = 0;
-for (const theme of [1, 2, 3, 4]) for (const difficulty of [1, 2]) for (const kind of ['daily', ...m.KINDS]) for (const count of [5, 10, 30]) {
+for (const theme of [1, 2, 3, 4]) for (const kind of ['daily', ...m.KINDS]) for (const count of [5, 10, 30]) {
   const cards = {};
   for (let r = 0; r < 30; r++) {
-    const qs = m.planRound({ theme, difficulty, count, mix: mixes, childName: '' }, cards, kind);
+    const qs = m.planRound({ theme, count, mix: mixes, childName: '' }, cards, kind);
     rounds++;
     ok(qs.length >= Math.min(count, 10) && qs.length <= count, `문제 수 ${kind} ${count} → ${qs.length}`);
     ok(uniq(qs.map(q => q.item.id)), `한 판에 같은 문제 ${kind}`);
     if (r === 0 && kind === 'daily') ok(m.KINDS.every(k => qs.some(q => q.item.kind === k)), '오늘의 한 판에 빠진 메뉴');
     for (const q of qs) {
       ok(q.item.theme <= theme, '아직 열지 않은 주제');
-      if (q.item.kind === 'build') for (const p of ['cho', 'jung', 'jong']) {
-        const need = [...new Set([...q.item.word].map(ch => m.split(ch)[p]).filter(Boolean))], t = q.tiles[p];
-        ok(need.every(x => t.includes(x)) && uniq(t) && t.every(Boolean) && t.length === Math.max(difficulty === 1 ? 4 : 6, need.length + 1), `타일 ${q.item.word} ${p} ${t}`);
-      }
       if (q.item.kind === 'sent') ok(!q.item.orders.some(o => o.every((v, k) => v === q.deck[k])), `카드가 처음부터 정답 순서 ${q.item.id}`);
       cards[q.item.id] = m.applyAnswer(cards[q.item.id], Math.random() < 0.7, false);
     }
@@ -65,7 +66,7 @@ for (const theme of [1, 2, 3, 4]) for (const difficulty of [1, 2]) for (const ki
 {
   let cards = {}, records = [], right = 0;
   for (let r = 0; r < 200; r++) {
-    const sheet = m.newSheet({ theme: 1 + (r % 4), difficulty: 2, count: 10, mix: mixes, childName: '' }, cards);
+    const sheet = m.newSheet({ theme: 1 + (r % 4), count: 10, mix: mixes, childName: '' }, cards);
     ok(sheet.words.length === m.NOTE_WORDS && uniq(sheet.words.map(w => w.id)), '받아쓰기 낱말 수');
     const g = m.gradeSheet(sheet, sheet.words.map(w => (Math.random() < 0.4 ? [w.word.length - 1] : [])), records, cards);
     right += g.record.correct; cards = g.cards; records = [g.record, ...records];

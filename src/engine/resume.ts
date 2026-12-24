@@ -10,8 +10,7 @@ export function clearRound() { try { localStorage.removeItem(KEY); } catch { /* 
 export function loadRound(): SavedRound | null {
   try {
     const r = JSON.parse(localStorage.getItem(KEY) || 'null') as SavedRound | null;
-    if (r && r.questions?.length && Array.isArray(r.items) && r.items.length <= r.questions.length && Date.now() - r.ts < KEEP_MS
-      && r.questions.every(q => q.item.kind !== 'build' || (q.tiles && !Array.isArray(q.tiles)))) return r;   // 글자마다 타일이 따로이던 예전 저장은 버림
+    if (r && r.questions?.length && Array.isArray(r.items) && r.items.length <= r.questions.length && Date.now() - r.ts < KEEP_MS) return r;
   } catch { /* 깨진 저장은 버림 */ }
   clearRound();
   return null;

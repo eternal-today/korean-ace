@@ -66,7 +66,7 @@ export default function Play({ kind, resume, backRef, onExit, onAgain, onMilesto
     };
     clearRound();
     milestone.current = actions.addRecord(rec);
-    const wrong = questions.filter((_, i) => items[i] && !items[i].ok).map(x => toQuestion(x.item, false, getState().config.difficulty));
+    const wrong = questions.filter((_, i) => items[i] && !items[i].ok).map(x => toQuestion(x.item, false));
     setRetryQs(wrong); setRecord(rec);
     if (wrong.length) { setIdx(0); setPhase('retry'); }
   }

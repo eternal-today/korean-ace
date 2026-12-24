@@ -42,8 +42,6 @@ export default function Parent({ onHome }: { onHome: () => void }) {
               <Label>한 판의 문제 수: {draft.count}문제</Label>
               <input type="range" aria-label="한 판의 문제 수" min={MIN_COUNT} max={MAX_COUNT} step={5} value={draft.count} onChange={e => set({ count: Number(e.target.value) })} className="w-full accent-trust-600" />
               <p className="text-xs text-slate-500">놀이터는 메뉴마다 주제당 20~24문제라, 첫 주제에서 25문제 이상으로 하면 더 적게 나올 수 있어요.</p>
-              <Label>글자 조립 타일</Label>
-              <div className="flex gap-2">{[[1, '쉬움 (4개)'], [2, '보통 (6개)']].map(([v, n]) => <button key={v} onClick={() => set({ difficulty: v as number })} aria-pressed={draft.difficulty === v} className={pill(draft.difficulty === v)}>{n}</button>)}</div>
               <Label>오늘의 한 판에 섞을 메뉴 (하나 이상)</Label>
               <div className="flex flex-wrap gap-2">{KINDS.map((k: Kind) => <button key={k} aria-pressed={draft.mix[k]} onClick={() => { const mix = { ...draft.mix, [k]: !draft.mix[k] }; if (Object.values(mix).some(Boolean)) set({ mix }); }} className={pill(draft.mix[k])}>{KIND_NAME[k]}</button>)}</div>
             </Card>

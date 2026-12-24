@@ -19,7 +19,7 @@ export function Frame({ caption, tag, card, answer, hint, reset, main, done, fol
   main: { label: string; onPress: () => void; disabled?: boolean };
   /** 답한 뒤인지. 휴대폰처럼 좁은 화면에서는 설명이 한눈에 보이게 문제 카드를 키움 */
   done: boolean;
-  /** 답한 뒤 다시 볼 필요가 없는 답 칸 (타일, 낱말 카드) → 휴대폰에서는 접음 */
+  /** 답한 뒤 다시 볼 필요가 없는 답 칸 (자판, 낱말 카드) → 휴대폰에서는 접음 */
   foldAnswer?: boolean;
 }) {
   return (

@@ -16,9 +16,8 @@ export interface MeanItem extends Base { kind: 'mean'; ask: string; choices: str
 export interface SentItem extends Base { kind: 'sent'; tokens: string[]; orders: number[][] }
 export type Item = BuildItem | SpellItem | MeanItem | SentItem;
 
-/** 출제된 문제: 섞은 보기·타일을 함께 담아 이어서 풀 때 그대로 나오게 함 */
-export type Question = { item: Item; isReview: boolean; choices: string[]; tiles: Tiles | null; deck: number[] };
-export interface Tiles { cho: string[]; jung: string[]; jong: string[] }
+/** 출제된 문제: 섞은 보기를 함께 담아 이어서 풀 때 그대로 나오게 함 */
+export type Question = { item: Item; isReview: boolean; choices: string[]; deck: number[] };
 
 export interface RoundItem { id: string; kind: Kind; q: string; ans: string; val: string; ok: boolean; hint: boolean; weak: string[] }
 export interface RoundRecord {
@@ -35,7 +34,6 @@ export interface Card { box: number; due: number; seen: number; wrong: number; l
 export interface Config {
   childName: string;
   count: number;        // 한 판의 문제 수 (5~30)
-  difficulty: number;   // 글자 조립 타일 수: 1 쉬움(4개), 2 보통(6개)
   theme: number;        // 이번 주 주제 번호 (1부터)
   mix: Record<Kind, boolean>;   // 오늘의 한 판에 섞을 메뉴
 }
