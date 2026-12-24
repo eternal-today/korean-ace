@@ -8,6 +8,7 @@ import { AceSaveBar, confirmLeave } from '../ace/SaveBar';
 import { toast } from '../components/ui';
 import { roundName } from './Play';
 import VoiceCard from './VoiceCard';
+import DebateCard from './DebateCard';
 
 export const Card = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"><h3 className="font-bold text-slate-900">{title}</h3>{children}</section>;
 export const Label = ({ children }: { children: React.ReactNode }) => <div className="text-xs font-bold text-slate-500">{children}</div>;
@@ -66,6 +67,7 @@ export default function Parent({ onHome }: { onHome: () => void }) {
                 </div>
               ))}</div>
             </Card>
+            <DebateCard />
           </div>
         </div>
         <AceSaveBar dirty={dirty} onSave={save} onRevert={() => setDraft(s.config)} />

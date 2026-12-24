@@ -7,7 +7,7 @@ import { join as pj } from 'node:path';
 
 const out = pj(mkdtempSync(pj(tmpdir(), 'korean-')), 'b.mjs');
 await build({
-  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/engine/srs';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/engine/srs'; export * from './src/engine/note'; export * from './src/data/debates';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, format: 'esm', outfile: out,
 });
 const m = await import(pathToFileURL(out));
@@ -61,5 +61,21 @@ for (const theme of [1, 2, 3, 4]) for (const difficulty of [1, 2]) for (const ki
     }
   }
 }
+// 공책 받아쓰기: 한 장에 5개, 맞힌 수를 이어서 세어 5개마다 별 1개
+{
+  let cards = {}, records = [], right = 0;
+  for (let r = 0; r < 200; r++) {
+    const sheet = m.newSheet({ theme: 1 + (r % 4), difficulty: 2, count: 10, mix: mixes, childName: '' }, cards);
+    ok(sheet.words.length === m.NOTE_WORDS && uniq(sheet.words.map(w => w.id)), '받아쓰기 낱말 수');
+    const g = m.gradeSheet(sheet, sheet.words.map(w => (Math.random() < 0.4 ? [w.word.length - 1] : [])), records, cards);
+    right += g.record.correct; cards = g.cards; records = [g.record, ...records];
+    ok(records.reduce((a, x) => a + x.stars, 0) === Math.floor(right / 5), `받아쓰기 별 ${right}`);
+    ok(sheet.words.every((w, i) => g.record.items[i].ok || cards[w.id].box === 1), '틀린 낱말이 복습에 들어가지 않음');
+  }
+  const bad = { wrong: 1, box: 1, due: 0, seen: 1, last: 1 }, one = m.ITEMS.find(i => i.kind === 'build' && i.theme === 1);
+  ok(m.newSheet({ theme: 1 }, { [one.id]: bad }).words[0].id === one.id, '틀린 낱말이 먼저 나오지 않음');
+}
+ok(m.TOPICS.length === m.THEMES.length && m.TOPICS.every((t, i) => t.title === m.THEMES[i].title && t.questions.length >= 3), '토론 주제가 이번 주 주제와 다름');
+
 if (errs.length) { console.error([...new Set(errs)].join('\n')); process.exit(1); }
 console.log(`문제 ${m.ITEMS.length}개, 출제 ${rounds}판 검사 통과`);

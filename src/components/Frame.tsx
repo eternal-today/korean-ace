@@ -1,7 +1,16 @@
 /** 문제 화면 틀: 왼쪽 문제 카드, 오른쪽 답, 아래 버튼. 버튼 자리는 모든 문제에서 같음 (세로로 들면 위아래로) */
 import React from 'react';
-import { ArrowRight, Lightbulb, Star } from 'lucide-react';
+import { ArrowRight, Home, Lightbulb, Star } from 'lucide-react';
 import { tap } from './ui';
+
+/** 부모님과 함께 하는 메뉴의 맨 윗줄 */
+export const TopBar = ({ title, onHome, homeLabel = '나가기', children }: { title: string; onHome: () => void; homeLabel?: string; children?: React.ReactNode }) => (
+  <div className="shrink-0 px-4 py-3 flex items-center gap-3">
+    <button onClick={onHome} aria-label={homeLabel} className="shrink-0 w-11 h-11 bg-white rounded-xl flex items-center justify-center shadow-sm border border-slate-100 text-slate-500"><Home size={18} /></button>
+    <h1 className="flex-1 min-w-0 text-xl max-sm:text-lg font-black break-keep">{title}</h1>
+    <span className="shrink-0 font-black text-slate-500">{children}</span>
+  </div>
+);
 
 export function Frame({ caption, tag, card, answer, hint, reset, main, done, foldAnswer }: {
   caption: string; tag?: string; card: React.ReactNode; answer: React.ReactNode;

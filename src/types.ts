@@ -1,7 +1,9 @@
 /** 문제 종류 = 놀이터 메뉴 */
 export type Kind = 'build' | 'spell' | 'mean' | 'sent';
-/** 한 판의 종류: 오늘의 한 판(섞음) 또는 놀이터 메뉴 하나 */
+/** 한 판의 종류: 오늘의 한 판(섞음), 놀이터 메뉴 하나 */
 export type RoundKind = 'daily' | Kind;
+/** 기록의 종류: 한 판 + 공책 받아쓰기 */
+export type RecordKind = RoundKind | 'note';
 
 interface Base { id: string; theme: number }
 /** 글자 조립: sent의 [ ] 안이 답 */
@@ -20,7 +22,7 @@ export interface Tiles { cho: string[]; jung: string[]; jong: string[] }
 
 export interface RoundItem { id: string; kind: Kind; q: string; ans: string; val: string; ok: boolean; hint: boolean; weak: string[] }
 export interface RoundRecord {
-  ts: number; date: string; kind: RoundKind;
+  ts: number; date: string; kind: RecordKind;
   correct: number; total: number; stars: number;
   lowAcc?: boolean;     // 정답이 40%보다 적어 별을 받지 못한 판
   paidPlay?: boolean;   // 별을 내거나 허락받아 더 한 놀이터 판 (별 없음)
@@ -36,4 +38,19 @@ export interface Config {
   difficulty: number;   // 글자 조립 타일 수: 1 쉬움(4개), 2 보통(6개)
   theme: number;        // 이번 주 주제 번호 (1부터)
   mix: Record<Kind, boolean>;   // 오늘의 한 판에 섞을 메뉴
+}
+
+/** 공책 받아쓰기 한 장 (이 기기에만 저장). step: 지금 쓰는 낱말 번호, 끝까지 쓰면 words.length → 채점을 기다림 */
+export interface Sheet { ts: number; words: BuildItem[]; step: number }
+
+export type Side = 0 | 1;
+export interface Turn { who: 'child' | 'parent' | 'ai'; text: string }
+export type ScoreKey = 'reason' | 'logic' | 'listen' | 'voice' | 'manner';
+/** level 0 = 아직 고르지 않음 (AI가 판단하지 못함) */
+export interface Score { level: number; why: string }
+/** 토론 기록 (이 기기에만 저장. 소리는 남기지 않음) */
+export interface Debate {
+  ts: number; date: string; topic: string; partner: string; first: string; last: string;
+  turns: Turn[]; scores: Record<ScoreKey, Score>;
+  best: { quote: string; why: string }; next: { tip: string; example: string };
 }

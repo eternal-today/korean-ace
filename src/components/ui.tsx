@@ -2,15 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import confetti from 'canvas-confetti';
 import { CheckCircle2, Delete, Lock, X } from 'lucide-react';
+import { hubPin } from '../ace/wallet';
 
 // ── 어디서든 부를 수 있는 알림·PIN 확인 ──
 type ToastFn = (msg: string) => void;
-type PinFn = (purpose: string, action: () => void) => void;
+type PinFn = (purpose: string, action: () => void, hub?: boolean) => void;
 let toastImpl: ToastFn = () => { };
 let pinImpl: PinFn = () => { };
 export const toast: ToastFn = msg => toastImpl(msg);
 /** 부모님 PIN을 확인한 뒤 action 실행 */
 export const askPin: PinFn = (purpose, action) => pinImpl(purpose, action);
+/** 별이나 AI를 쓰는 일은 부모님만 아는 에이스 홈 PIN으로 확인 */
+export const askHubPin = (purpose: string, action: () => void) => {
+  if (hubPin()) pinImpl(purpose, action, true);
+  else toast('에이스 홈 부모님 화면에서 PIN을 먼저 만들어 주세요');
+};
 
 export function fireConfetti(intensity: 'normal' | 'big' | 'epic' = 'normal') {
   const count = { normal: 80, big: 160, epic: 280 }[intensity];
@@ -63,7 +69,7 @@ export const CloseButton = ({ onClick }: { onClick: () => void }) => (
 /** 알림과 PIN 창. App에 한 번만 둠 */
 export function Overlays({ pin }: { pin: string }) {
   const [msg, setMsg] = useState('');
-  const [pinReq, setPinReq] = useState<{ purpose: string; action: () => void } | null>(null);
+  const [pinReq, setPinReq] = useState<{ purpose: string; action: () => void; hub?: boolean } | null>(null);
   const [buffer, setBuffer] = useState('');
   const [error, setError] = useState(false);
 
@@ -74,7 +80,7 @@ export function Overlays({ pin }: { pin: string }) {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => setMsg(''), 2800);
     };
-    pinImpl = (purpose, action) => { setBuffer(''); setError(false); setPinReq({ purpose, action }); };
+    pinImpl = (purpose, action, hub) => { setBuffer(''); setError(false); setPinReq({ purpose, action, hub }); };
     return () => { if (timer) clearTimeout(timer); toastImpl = () => { }; pinImpl = () => { }; };
   }, []);
 
@@ -83,7 +89,7 @@ export function Overlays({ pin }: { pin: string }) {
     const next = buffer + n;
     setBuffer(next);
     if (next.length < 4) return;
-    if (next === pin) {
+    if (next === (pinReq.hub ? hubPin() : pin)) {
       const action = pinReq.action;
       setPinReq(null); setBuffer('');
       action();
@@ -112,7 +118,7 @@ export function Overlays({ pin }: { pin: string }) {
               className="bg-white rounded-[2.5rem] p-8 w-full max-w-xs text-center shadow-2xl max-h-[96dvh] overflow-y-auto">
               <div className="w-14 h-14 bg-slate-100 rounded-2xl mx-auto mb-4 flex items-center justify-center"><Lock size={26} className="text-slate-400" /></div>
               <h3 className="text-xl font-black text-slate-900 mb-1 font-display">부모님 인증</h3>
-              <p className="text-sm text-slate-400 mb-6 font-medium">{pinReq.purpose || 'PIN 번호 4자리를 입력하세요'}</p>
+              <p className="text-sm text-slate-400 mb-6 font-medium break-keep">{pinReq.purpose || (pinReq.hub ? '에이스 홈 PIN 4자리를 입력하세요' : 'PIN 번호 4자리를 입력하세요')}</p>
               <div className="flex justify-center gap-4 mb-6">
                 {[0, 1, 2, 3].map(i => (
                   <div key={i} className={`w-4 h-4 rounded-full border-2 transition-all ${buffer.length > i ? 'bg-trust-600 border-trust-600 scale-110' : 'border-slate-200'}`} />

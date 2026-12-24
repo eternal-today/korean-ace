@@ -20,7 +20,7 @@ const MENU: Record<Kind, { sub: string; icon: string }> = {
 const Icon = ({ children, dim = false }: { children: React.ReactNode; dim?: boolean }) => <span className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black shrink-0 ${dim ? 'bg-slate-200 text-slate-400' : 'bg-brand-50 text-brand-700'}`}>{children}</span>;
 const Label = ({ children }: { children: React.ReactNode }) => <div className="text-xs font-black text-slate-500 px-1">{children}</div>;
 
-export default function ChildHome({ onParent, onDaily, onMenu, onResume, onDogam, onRewards }: { onParent: () => void; onDaily: () => void; onMenu: (k: Kind) => void; onResume: () => void; onDogam: () => void; onRewards: () => void }) {
+export default function ChildHome({ onParent, onDaily, onMenu, onResume, onNote, onDebate, onDogam, onRewards }: { onParent: () => void; onDaily: () => void; onMenu: (k: Kind) => void; onResume: () => void; onNote: () => void; onDebate: () => void; onDogam: () => void; onRewards: () => void }) {
   const s = useStore();
   const { config, cards } = s;
   const theme = THEMES[config.theme - 1];
@@ -73,7 +73,7 @@ export default function ChildHome({ onParent, onDaily, onMenu, onResume, onDogam
             <div className="flex flex-wrap gap-2 mt-3">{ITEMS.filter(i => i.kind === 'build' && i.theme === theme.no).slice(0, 6).map(i => <span key={i.id} className="bg-white rounded-xl px-3 py-1.5 text-sm font-bold">{i.kind === 'build' && i.word}</span>)}</div>
           </div>
           <Label>부모님과 함께</Label>
-          <div className="grid grid-cols-2 gap-3 !mt-2">{['공책 받아쓰기', '토론 한 판'].map(n => <div key={n} aria-disabled="true" className="rounded-3xl p-4 bg-slate-100 border-2 border-dashed border-slate-200 select-none"><b className="block font-black text-slate-400">{n}</b><span className="text-xs font-bold text-slate-400 flex items-center gap-1"><Lock size={11} />준비 중</span></div>)}</div>
+          <div className="grid grid-cols-2 gap-3 !mt-2">{([['공책 받아쓰기', !s.sheet ? '듣고 공책에 써요' : s.sheet.step < s.sheet.words.length ? `${s.sheet.step + 1}번부터 이어서 써요` : '채점을 기다려요', onNote], ['토론 한 판', '내 생각을 말해요', onDebate]] as const).map(([n, sub, go]) => <button key={n} onClick={go} className="rounded-3xl p-4 text-left bg-white border-2 border-slate-200 active:scale-95 transition-transform"><b className="block font-black text-slate-700">{n}</b><span className="text-xs font-bold text-slate-500">{sub}</span></button>)}</div>
           <button onClick={onDogam} className="w-full bg-white rounded-[2rem] border border-slate-100 shadow-sm p-5 text-left active:scale-[0.98] transition-transform">
             <span className="flex items-center justify-between"><b className="font-black flex items-center gap-2"><BookOpen size={18} className="text-brand-500" />낱말 도감</b><span className="text-xs font-bold text-brand-600 flex items-center">펼쳐 보기<ChevronRight size={14} /></span></span>
             <span className="text-xs font-bold text-slate-500">만난 낱말 {met.length}개 · 다 외운 낱말 {met.filter(i => cards[i.id].box >= 5).length}개</span>

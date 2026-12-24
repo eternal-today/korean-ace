@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { CheckCircle2, Flame, Home, RotateCcw, Star, XCircle } from 'lucide-react';
-import { RoundItem, RoundKind, RoundRecord } from '../types';
+import { RecordKind, RoundItem, RoundKind, RoundRecord } from '../types';
 import { FREE_HINTS, Milestone, actions, getState } from '../engine/store';
 import { planRound, toQuestion } from '../engine/quiz';
 import { KIND_NAME, answerOf, saidOf, askOf } from '../engine/items';
@@ -14,7 +14,7 @@ import { SavedRound, clearRound, saveRound } from '../engine/resume';
 import { fireConfetti, toast } from '../components/ui';
 import { QuestionView } from './Questions';
 
-export const roundName = (k: RoundKind) => (k === 'daily' ? '오늘의 한 판' : KIND_NAME[k]);
+export const roundName = (k: RecordKind) => (k === 'daily' ? '오늘의 한 판' : k === 'note' ? '공책 받아쓰기' : KIND_NAME[k]);
 
 export default function Play({ kind, resume, backRef, onExit, onAgain, onMilestone }: {
   kind: RoundKind; resume: SavedRound | null;
