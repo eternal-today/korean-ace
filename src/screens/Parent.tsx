@@ -3,15 +3,15 @@ import { Home, Volume2 } from 'lucide-react';
 import { Config, Kind } from '../types';
 import { MAX_COUNT, MIN_COUNT, actions, earnedStars, useStore } from '../engine/store';
 import { ITEMS, KINDS, KIND_NAME } from '../engine/items';
-import { hasKoreanVoice, speak } from '../engine/speech';
 import { THEMES } from '../data/themes';
 import { AceSaveBar, confirmLeave } from '../ace/SaveBar';
 import { toast } from '../components/ui';
 import { roundName } from './Play';
+import VoiceCard from './VoiceCard';
 
-const Card = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"><h3 className="font-bold text-slate-900">{title}</h3>{children}</section>;
-const Label = ({ children }: { children: React.ReactNode }) => <div className="text-xs font-bold text-slate-500">{children}</div>;
-const pill = (on: boolean) => `px-4 py-2.5 rounded-xl border-2 text-sm font-bold ${on ? 'bg-trust-50 border-trust-500 text-trust-700' : 'bg-white border-slate-200 text-slate-600'}`;
+export const Card = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"><h3 className="font-bold text-slate-900">{title}</h3>{children}</section>;
+export const Label = ({ children }: { children: React.ReactNode }) => <div className="text-xs font-bold text-slate-500">{children}</div>;
+export const pill = (on: boolean) => `px-4 py-2.5 rounded-xl border-2 text-sm font-bold ${on ? 'bg-trust-50 border-trust-500 text-trust-700' : 'bg-white border-slate-200 text-slate-600'}`;
 
 export default function Parent({ onHome }: { onHome: () => void }) {
   const s = useStore();
@@ -40,7 +40,7 @@ export default function Parent({ onHome }: { onHome: () => void }) {
               <div className="grid gap-2">{THEMES.map(t => { const all = ITEMS.filter(i => i.theme === t.no); return <button key={t.no} onClick={() => set({ theme: t.no })} aria-pressed={draft.theme === t.no} className={`${pill(draft.theme === t.no)} text-left flex justify-between gap-3`}><span>{t.no}. {t.title}</span><span className="shrink-0 font-medium">{all.filter(i => s.cards[i.id]).length}/{all.length} 만남</span></button>; })}</div>
               <Label>한 판의 문제 수: {draft.count}문제</Label>
               <input type="range" aria-label="한 판의 문제 수" min={MIN_COUNT} max={MAX_COUNT} step={5} value={draft.count} onChange={e => set({ count: Number(e.target.value) })} className="w-full accent-trust-600" />
-              <p className="text-xs text-slate-500">놀이터는 메뉴마다 주제당 10~12문제라, 첫 주제에서는 더 적게 나올 수 있어요.</p>
+              <p className="text-xs text-slate-500">놀이터는 메뉴마다 주제당 20~24문제라, 첫 주제에서 25문제 이상으로 하면 더 적게 나올 수 있어요.</p>
               <Label>글자 조립 타일</Label>
               <div className="flex gap-2">{[[1, '쉬움 (4개)'], [2, '보통 (6개)']].map(([v, n]) => <button key={v} onClick={() => set({ difficulty: v as number })} aria-pressed={draft.difficulty === v} className={pill(draft.difficulty === v)}>{n}</button>)}</div>
               <Label>오늘의 한 판에 섞을 메뉴 (하나 이상)</Label>
@@ -51,10 +51,7 @@ export default function Parent({ onHome }: { onHome: () => void }) {
               <div className="flex gap-2"><input className="input-field" aria-label="새 PIN" inputMode="numeric" maxLength={4} placeholder="새 PIN 4자리" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} /><button disabled={pin.length !== 4} onClick={() => { actions.setPin(pin); setPin(''); toast('PIN을 바꿨어요'); }} className="shrink-0 px-5 rounded-xl bg-trust-600 text-white font-bold disabled:opacity-40">바꾸기</button></div>
               {s.pin === '1234' && <p className="text-xs text-slate-500">지금 PIN은 처음 값 1234예요.</p>}
             </Card>
-            <Card title="소리 확인">
-              <p className="text-sm text-slate-600">{hasKoreanVoice() ? '한국어 목소리가 있어요. 눌러서 들어 보세요.' : '한국어 목소리를 찾지 못했어요. 태블릿 설정에서 한국어 음성 데이터를 설치해 주세요.'}</p>
-              <div className="flex flex-wrap gap-2">{[['잠옷', '동생이 잠옷을 입고 자요.'], ['밖', '창문 밖에 눈이 와요.'], ['괜찮아', '넘어져도 괜찮아.']].map(([w, t]) => <button key={w} onClick={() => speak(w, t, w)} className={`${pill(false)} flex items-center gap-2`}><Volume2 size={16} />{w}</button>)}</div>
-            </Card>
+            <VoiceCard theme={s.config.theme} />
           </div>
           <div className="space-y-5">
             <Card title="약한 부분">

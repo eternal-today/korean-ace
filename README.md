@@ -14,5 +14,6 @@
 | 빌드 | `npm run build` |
 
 - 문제 자료는 `src/data/themes.ts` 한 곳. 고친 뒤 `npm test`
+- 읽어 주는 소리: 기기 음성 또는 저장해 둔 Gemini 목소리 (`src/engine/voice.ts`, 부모님 화면 "소리"에서 받음)
 - `src/ace/`는 에이스 여섯 저장소가 똑같이 쓰는 공통 파일 (별 지갑, 동기화, 놀이터 횟수). 고치면 여섯 곳에 같이 복사
 - 배포: main에 푸시하면 GitHub Pages로 자동 배포
