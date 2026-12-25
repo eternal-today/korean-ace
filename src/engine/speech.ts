@@ -13,7 +13,7 @@ export function onVoicesChanged(fn: () => void) {
   return () => window.speechSynthesis.removeEventListener?.('voiceschanged', fn);
 }
 /** 읽는 속도 (이 기기에만 적용). tts: 기기 음성, clip: 저장한 Gemini 소리(원래 조금 천천히 읽게 만들어 둠)를 틀 때 */
-export const SPEEDS = [{ name: '천천히', tts: 0.85, clip: 1 }, { name: '보통', tts: 1, clip: 1.15 }, { name: '빠르게', tts: 1.15, clip: 1.3 }];
+export const SPEEDS = [{ name: '천천히', tts: 0.85, clip: 1 }, { name: '보통', tts: 1.05, clip: 1.21 }, { name: '빠르게', tts: 1.15, clip: 1.3 }];
 const SPEED = 'korean_voice_speed';
 export const speedNo = () => { try { const n = Number(localStorage.getItem(SPEED) ?? 1); return SPEEDS[n] ? n : 1; } catch { return 1; } };
 export const setSpeedNo = (n: number) => { try { localStorage.setItem(SPEED, String(n)); } catch { /* 무시 */ } };
