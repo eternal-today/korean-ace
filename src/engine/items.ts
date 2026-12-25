@@ -1,5 +1,6 @@
-/** themes.ts의 글을 문제로 바꿈 */
+/** themes.ts·levels.ts의 글을 문제로 바꿈 */
 import { THEMES } from '../data/themes';
+import { PACKS } from '../data/levels';
 import { Item, Kind } from '../types';
 
 export const KINDS: Kind[] = ['build', 'spell', 'mean', 'sent'];
@@ -20,22 +21,23 @@ export function ordersOf(src: string): { tokens: string[]; orders: number[][] } 
   };
 }
 
-export const ITEMS: Item[] = THEMES.flatMap((t): Item[] => [
+export const LEVELS = ['쉬움', '보통', '어려움'];
+export const ITEMS: Item[] = [...THEMES.map(t => ({ ...t, level: 1 })), ...PACKS].flatMap((t): Item[] => [
   ...t.words.map((s): Item => {
     const [, before, word, after] = s.match(/^(.*)\[(.+)\](.*)$/)!;
-    return { kind: 'build', id: `b${t.no}:${word}`, theme: t.no, word, before, after };
+    return { kind: 'build', id: `b${t.no}:${word}`, theme: t.no, level: t.level, word, before, after };
   }),
   ...t.spell.map((s): Item => {
     const [sentence, right, wrongs, tip] = s.split('|');
     const raw = sentence.split(' ');
-    return { kind: 'spell', id: `s${t.no}:${right}`, theme: t.no, tokens: raw.map(x => x.replace('*', '')), at: raw.findIndex(x => x.startsWith('*')), right, choices: [right, ...wrongs.split(',')], tip };
+    return { kind: 'spell', id: `s${t.no}:${right}`, theme: t.no, level: t.level, tokens: raw.map(x => x.replace('*', '')), at: raw.findIndex(x => x.startsWith('*')), right, choices: [right, ...wrongs.split(',')], tip };
   }),
   ...t.mean.map((s): Item => {
     const [ask, opts, tip] = s.split('|');
     const choices = opts.split(',');
-    return { kind: 'mean', id: `m${t.no}:${ask}`, theme: t.no, ask, choices, right: choices[0], tip };
+    return { kind: 'mean', id: `m${t.no}:${ask}`, theme: t.no, level: t.level, ask, choices, right: choices[0], tip };
   }),
-  ...t.sent.map((s): Item => ({ kind: 'sent', id: `t${t.no}:${s.replace(/[|/]/g, ' ')}`, theme: t.no, ...ordersOf(s) })),
+  ...t.sent.map((s): Item => ({ kind: 'sent', id: `t${t.no}:${s.replace(/[|/]/g, ' ')}`, theme: t.no, level: t.level, ...ordersOf(s) })),
 ]);
 export const ITEM_BY_ID = Object.fromEntries(ITEMS.map(i => [i.id, i])) as Record<string, Item>;
 

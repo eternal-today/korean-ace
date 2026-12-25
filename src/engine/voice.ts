@@ -32,10 +32,13 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
 }
 export async function getClip(text: string): Promise<Blob | undefined> { try { return await tx<Blob | undefined>('readonly', s => s.get(text)); } catch { return undefined; } }
 
-/** 주제 하나에서 읽어 주는 말 전부. 문장 만들기는 정답이 되는 순서마다 하나씩 */
+/** 문장 하나에 만들어 둘 소리 수. 정답 순서가 24가지인 문장도 있어 본디 순서부터 여섯 가지만 (나머지는 기기 음성) */
+const MAX_ORDERS = 6;
+const baseFirst = (orders: number[][]) => [...orders].sort((a, b) => Number(b.every((v, k) => v === k)) - Number(a.every((v, k) => v === k))).slice(0, MAX_ORDERS);
+/** 주제(또는 난이도 묶음) 하나에서 읽어 주는 말 전부. 문장 만들기는 정답이 되는 순서마다 하나씩 */
 export function textsOf(theme: number): string[] {
   return [...new Set(ITEMS.filter(i => i.theme === theme).flatMap(i =>
-    i.kind === 'sent' ? i.orders.map(o => saidOf(i, true, o.map(k => i.tokens[k]).join(' ')))
+    i.kind === 'sent' ? baseFirst(i.orders).map(o => saidOf(i, true, o.map(k => i.tokens[k]).join(' ')))
       : i.kind === 'build' ? [i.word, saidOf(i, true, '')] : [saidOf(i, true, '')]))];
 }
 export async function missingOf(theme: number): Promise<string[]> {

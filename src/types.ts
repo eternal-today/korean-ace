@@ -5,7 +5,8 @@ export type RoundKind = 'daily' | Kind;
 /** 기록의 종류: 한 판 + 공책 받아쓰기 */
 export type RecordKind = RoundKind | 'note';
 
-interface Base { id: string; theme: number }
+/** level: 난이도 1 쉬움, 2 보통, 3 어려움. theme: 주제 번호(쉬움) 또는 난이도 묶음 번호(102, 103) */
+interface Base { id: string; theme: number; level: number }
 /** 글자 조립: sent의 [ ] 안이 답 */
 export interface BuildItem extends Base { kind: 'build'; word: string; before: string; after: string }
 /** 맞춤법 탐정: tokens[at]이 틀린 낱말 */
@@ -34,7 +35,8 @@ export interface Card { box: number; due: number; seen: number; wrong: number; l
 export interface Config {
   childName: string;
   count: number;        // 한 판의 문제 수 (5~30)
-  theme: number;        // 이번 주 주제 번호 (1부터)
+  theme: number;        // 이번 주 주제 번호 (1부터). 쉬움 문제와 토론에 쓰임
+  level: number;        // 난이도 1 쉬움, 2 보통, 3 어려움
   mix: Record<Kind, boolean>;   // 오늘의 한 판에 섞을 메뉴
 }
 

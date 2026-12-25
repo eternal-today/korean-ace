@@ -70,7 +70,8 @@ export default function ChildHome({ onParent, onDaily, onMenu, onResume, onNote,
         <div className="space-y-4">
           <div className="bg-brand-50 border-2 border-brand-200 rounded-[2rem] p-5">
             <div className="text-xs font-black text-brand-700">이번 주 주제</div><div className="text-xl font-black mt-1">{theme.title}</div>
-            <div className="flex flex-wrap gap-2 mt-3">{ITEMS.filter(i => i.kind === 'build' && i.theme === theme.no).slice(0, 6).map(i => <span key={i.id} className="bg-white rounded-xl px-3 py-1.5 text-sm font-bold">{i.kind === 'build' && i.word}</span>)}</div>
+            {config.level > 1 ? <p className="text-sm font-bold text-slate-600 mt-2">토론 한 판에서 이야기해요</p>
+              : <div className="flex flex-wrap gap-2 mt-3">{ITEMS.filter(i => i.kind === 'build' && i.theme === theme.no).slice(0, 6).map(i => <span key={i.id} className="bg-white rounded-xl px-3 py-1.5 text-sm font-bold">{i.kind === 'build' && i.word}</span>)}</div>}
           </div>
           <Label>부모님과 함께</Label>
           <div className="grid grid-cols-2 gap-3 !mt-2">{([['공책 받아쓰기', !s.sheet ? '문장을 듣고 공책에 써요' : s.sheet.step < s.sheet.lines.length ? `${s.sheet.step + 1}번부터 이어서 써요` : '채점을 기다려요', onNote], ['토론 한 판', '내 생각을 말해요', onDebate]] as const).map(([n, sub, go]) => <button key={n} onClick={go} className="rounded-3xl p-4 text-left bg-white border-2 border-slate-200 active:scale-95 transition-transform"><b className="block font-black text-slate-700">{n}</b><span className="text-xs font-bold text-slate-500">{sub}</span></button>)}</div>

@@ -7,7 +7,7 @@ import { join as pj } from 'node:path';
 
 const out = pj(mkdtempSync(pj(tmpdir(), 'korean-')), 'b.mjs');
 await build({
-  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/engine/srs'; export * from './src/engine/note'; export * from './src/data/debates';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/data/levels'; export * from './src/engine/srs'; export * from './src/engine/note'; export * from './src/data/debates';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, format: 'esm', outfile: out,
 });
 const m = await import(pathToFileURL(out));
@@ -26,7 +26,7 @@ ok(m.weakSpots('밖', '박').join() === '받침' && m.weakSpots('개', '게').jo
 
 ok(uniq(m.ITEMS.map(i => i.id)), 'id 겹침');
 for (const i of m.ITEMS) {
-  if (i.kind === 'build') ok([...i.word].every(m.isSyllable) && types(i.word), `조립할 수 없는 낱말 ${i.id}`);
+  if (i.kind === 'build') ok([...i.word].every(m.isSyllable) && i.word.length <= 4 && types(i.word), `조립할 수 없는 낱말 ${i.id}`);
   if (i.kind === 'spell') {
     ok(i.at >= 0 && i.tip, `틀린 낱말 표시·설명 없음 ${i.id}`);
     ok(i.choices.length === 3 && uniq(i.choices), `보기 ${i.id}`);
@@ -35,7 +35,7 @@ for (const i of m.ITEMS) {
   }
   if (i.kind === 'mean') ok(i.choices.length === 4 && uniq(i.choices) && i.tip, `보기·설명 ${i.id}`);
   if (i.kind === 'sent') {
-    ok(uniq(i.tokens) && i.tokens.length >= 3 && i.tokens.length <= 6, `카드 ${i.id}`);
+    ok(uniq(i.tokens) && i.tokens.length >= 3 && i.tokens.length <= 8, `카드 ${i.id}`);
     ok(i.tokens.at(-1).endsWith('.') && i.orders.every(o => o.at(-1) === i.tokens.length - 1 && uniq(o)), `순서 ${i.id}`);
     ok(i.orders.some(o => o.every((v, k) => v === k)), `본디 순서가 정답이 아님 ${i.id}`);
     // 2026-12-24: 순서를 바꿔 맞혔는데 기본 문장을 읽어 준 일
@@ -44,19 +44,24 @@ for (const i of m.ITEMS) {
 }
 for (const t of m.THEMES) for (const k of ['words', 'spell', 'mean', 'sent']) ok(t[k].length >= 10, `주제 ${t.no} ${k} ${t[k].length}개`);
 
+for (const p of m.PACKS) for (const k of ['words', 'spell', 'mean', 'sent']) ok(p[k].length === 24, `난이도 ${p.level} ${k} ${p[k].length}개`);
+
 // 출제: 주제·난이도·종류·문제 수마다, 30판을 이어서 풀어 봄
 const mixes = { build: true, spell: true, mean: true, sent: true };
 let rounds = 0;
-for (const theme of [1, 2, 3, 4]) for (const kind of ['daily', ...m.KINDS]) for (const count of [5, 10, 30]) {
-  const cards = {};
+for (const level of [1, 2, 3]) for (const theme of level === 1 ? [1, 2, 3, 4] : [1]) for (const kind of ['daily', ...m.KINDS]) for (const count of [5, 10, 30]) {
+  // 더 쉬운 난이도에서 틀린 것 하나와 맞힌 것 하나를 가지고 시작
+  const cards = {}, easy = m.ITEMS.filter(i => i.level === 1 && i.theme === 1 && i.kind === (kind === 'daily' ? 'build' : kind));
+  if (level > 1) { cards[easy[0].id] = { box: 1, due: 0, seen: 1, wrong: 1, last: 1 }; cards[easy[1].id] = { box: 2, due: 0, seen: 1, wrong: 0, last: 1 }; }
   for (let r = 0; r < 30; r++) {
-    const qs = m.planRound({ theme, count, mix: mixes, childName: '' }, cards, kind);
+    const qs = m.planRound({ theme, level, count, mix: mixes, childName: '' }, cards, kind);
     rounds++;
     ok(qs.length >= Math.min(count, 10) && qs.length <= count, `문제 수 ${kind} ${count} → ${qs.length}`);
     ok(uniq(qs.map(q => q.item.id)), `한 판에 같은 문제 ${kind}`);
     if (r === 0 && kind === 'daily') ok(m.KINDS.every(k => qs.some(q => q.item.kind === k)), '오늘의 한 판에 빠진 메뉴');
+    if (r === 0 && level > 1) ok(qs.some(q => q.item.id === easy[0].id) && !qs.some(q => q.item.id === easy[1].id), '쉬운 난이도에서 틀린 것만 복습에 나와야 함');
     for (const q of qs) {
-      ok(q.item.theme <= theme, '아직 열지 않은 주제');
+      ok(level === 1 ? q.item.level === 1 && q.item.theme <= theme : q.item.level === level || q.item.id === easy[0].id, '고른 난이도나 주제가 아닌 문제');
       if (q.item.kind === 'sent') ok(!q.item.orders.some(o => o.every((v, k) => v === q.deck[k])), `카드가 처음부터 정답 순서 ${q.item.id}`);
       cards[q.item.id] = m.applyAnswer(cards[q.item.id], Math.random() < 0.7, false);
     }
@@ -66,7 +71,7 @@ for (const theme of [1, 2, 3, 4]) for (const kind of ['daily', ...m.KINDS]) for 
 {
   let cards = {}, records = [], right = 0;
   for (let r = 0; r < 200; r++) {
-    const sheet = m.newSheet({ theme: 1 + (r % 4), count: 10, mix: mixes, childName: '' }, cards);
+    const sheet = m.newSheet({ theme: 1 + (r % 4), level: 1 + (Math.floor(r / 70) % 3), count: 10, mix: mixes, childName: '' }, cards);
     ok(sheet.lines.length === m.NOTE_LINES && uniq(sheet.lines.map(l => l.text)), '받아쓰기 문장 수');
     ok(sheet.lines.every(l => m.wordsOf(l.text).length >= 2 && (!l.buildId || l.text.slice(l.at, l.at + l.len) === m.ITEM_BY_ID[l.buildId].word)), '받아쓰기 문장이나 낱말 자리');
     const wrong = sheet.lines.map(l => (Math.random() < 0.4 ? [l.at ?? 0] : []));
@@ -76,8 +81,8 @@ for (const theme of [1, 2, 3, 4]) for (const kind of ['daily', ...m.KINDS]) for 
     ok(records.reduce((a, x) => a + x.stars, 0) === Math.floor(right / 5), `받아쓰기 별 ${right}`);
     ok(sheet.lines.every((l, i) => !wrong[i].length || (cards[l.id].box === 1 && (!l.buildId || cards[l.buildId].box === 1))), '틀린 것이 복습에 들어가지 않음');
   }
-  const line = m.newSheet({ theme: 1 }, {}).lines[2];
-  ok(m.newSheet({ theme: 1 }, { [line.id]: { wrong: 1, box: 1, due: 0, seen: 1, last: 1 } }).lines[0].id === line.id, '틀린 문장이 먼저 나오지 않음');
+  const line = m.newSheet({ theme: 1, level: 2 }, {}).lines[2];
+  ok(m.newSheet({ theme: 1, level: 2 }, { [line.id]: { wrong: 1, box: 1, due: 0, seen: 1, last: 1 } }).lines[0].id === line.id, '틀린 문장이 먼저 나오지 않음');
 }
 ok(m.TOPICS.length === m.THEMES.length && m.TOPICS.every((t, i) => t.title === m.THEMES[i].title && t.questions.length >= 3), '토론 주제가 이번 주 주제와 다름');
 

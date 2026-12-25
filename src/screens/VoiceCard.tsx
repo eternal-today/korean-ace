@@ -4,19 +4,20 @@ import { SPEEDS, hasKoreanVoice, say, setSpeedNo, speedNo, stopSpeak } from '../
 import { hasGeminiKey } from '../engine/gemini';
 import { checkJobs, jobs, makeClip, missingOf, onVoiceJobs, orderClips, setVoiceOn, textsOf, voiceOn } from '../engine/voice';
 import { THEMES } from '../data/themes';
+import { PACKS } from '../data/levels';
 import { Card, Label, pill } from './Parent';
 
 const SAMPLES = ['모자', '이불', '밖'];
 
 /** 부모님 화면의 소리: 두 목소리 견주어 듣기 → 목소리 고르기 → 열린 주제의 소리 받아 두기 */
-export default function VoiceCard({ theme }: { theme: number }) {
+export default function VoiceCard({ theme, level }: { theme: number; level: number }) {
   const [on, setOn] = useState(voiceOn());
   const [speed, setSpeed] = useState(speedNo());
   const [busy, setBusy] = useState('');          // 만드는 중인 낱말 또는 'order'
   const [error, setError] = useState('');
   const [left, setLeft] = useState<string[] | null>(null);   // 열린 주제에서 아직 받지 않은 말
   const gone = useRef(false);
-  const open = THEMES.filter(t => t.no <= theme).map(t => t.no);
+  const open = [...THEMES.filter(t => t.no <= theme), ...PACKS.filter(p => p.level <= level)].map(t => t.no);
   const total = new Set(open.flatMap(textsOf)).size;
   const count = async () => {
     try { const l = [...new Set((await Promise.all(open.map(missingOf))).flat())]; if (!gone.current) setLeft(l); }
@@ -26,7 +27,7 @@ export default function VoiceCard({ theme }: { theme: number }) {
     gone.current = false; count(); checkJobs();
     const off = onVoiceJobs(e => { if (e) setError(e); count(); });
     return () => { gone.current = true; off(); stopSpeak(); };
-  }, [theme]);
+  }, [theme, level]);
   const waiting = new Set(jobs().flatMap(j => j.texts));
   const rest = (left || []).filter(t => !waiting.has(t));   // 아직 맡기지 않은 것
 
@@ -57,7 +58,7 @@ export default function VoiceCard({ theme }: { theme: number }) {
       <Label>문제를 읽어 줄 목소리 (이 기기에만 적용)</Label>
       <div className="flex gap-2">{([[false, '태블릿'], [true, 'Gemini']] as const).map(([v, n]) => <button key={n} aria-pressed={on === v} className={pill(on === v)} onClick={() => { setVoiceOn(v); setOn(v); }}>{n}</button>)}</div>
       {on && left && <>
-        <p className="text-sm text-slate-600">{theme}번 주제까지 {total}개 가운데 {total - left.length}개를 받았어요.{left.length > 0 && ' 아직 없는 소리는 태블릿 목소리로 읽어요.'}</p>
+        <p className="text-sm text-slate-600">지금 주제와 난이도에 나오는 {total}개 가운데 {total - left.length}개를 받았어요.{left.length > 0 && ' 아직 없는 소리는 태블릿 목소리로 읽어요.'}</p>
         {rest.length > 0 && <button className={btn} disabled={!!busy || !hasGeminiKey()} onClick={order}>{busy === 'order' ? '맡기는 중' : `남은 ${rest.length}개 맡기기`}</button>}
         {waiting.size > 0 && <p role="status" className="text-sm font-bold text-trust-700">{waiting.size}개를 Gemini가 만들고 있어요. 이 화면을 닫아도 되고, 다 되면 국어 에이스를 켰을 때 저절로 받아요.</p>}
         {left.length > 0 && <p className="text-xs text-slate-500">보통은 금방 되지만 길면 하루까지 걸릴 수 있어요. 한 번 받으면 이 기기에 남고, 만들 때만 Gemini 요금이 들어요.</p>}

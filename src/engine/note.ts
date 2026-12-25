@@ -7,16 +7,16 @@ import { applyAnswer, dayIndex } from './srs';
 export const NOTE_LINES = 3;   // 한 번에 쓰는 문장 수
 
 /** 받아쓰기 문장 = 글자 조립과 문장 만들기에 나온 문장 (읽어 주는 소리를 함께 씀). 복습은 문장마다 따로 셈 */
-const LINES: (SheetLine & { theme: number })[] = [...new Map(ITEMS.filter(i => i.kind === 'build' || i.kind === 'sent')
-  .map(i => [fullText(i), { id: `n:${i.id}`, text: fullText(i), theme: i.theme, ...(i.kind === 'build' ? { buildId: i.id, at: i.before.length, len: i.word.length } : {}) }])).values()];
+const LINES: (SheetLine & { theme: number; level: number })[] = [...new Map(ITEMS.filter(i => i.kind === 'build' || i.kind === 'sent')
+  .map(i => [fullText(i), { id: `n:${i.id}`, text: fullText(i), theme: i.theme, level: i.level, ...(i.kind === 'build' ? { buildId: i.id, at: i.before.length, len: i.word.length } : {}) }])).values()];
 
-/** 틀려서 다시 볼 문장 → 이번 주제의 새 문장(짧은 것부터) → 이미 쓴 문장(오래된 것부터) */
+/** 틀려서 다시 볼 문장 → 지금 난이도의 새 문장(쉬움은 이번 주제부터, 짧은 것부터) → 이미 쓴 문장(오래된 것부터) */
 export function newSheet(config: Config, cards: Record<string, Card>): Sheet {
   const today = dayIndex();
-  const rank = (l: { id: string; theme: number }) => { const c = cards[l.id]; return c ? (c.due <= today ? 0 : 3) : l.theme === config.theme ? 1 : 2; };
-  const lines = LINES.filter(l => l.theme <= config.theme)
+  const rank = (l: { id: string; theme: number }) => { const c = cards[l.id]; return c ? (c.due <= today ? 0 : 3) : config.level > 1 || l.theme === config.theme ? 1 : 2; };
+  const lines = LINES.filter(l => (l.level === config.level && (config.level > 1 || l.theme <= config.theme)) || (l.level < config.level && cards[l.id]?.box === 1))
     .sort((a, b) => rank(a) - rank(b) || (cards[a.id]?.last || 0) - (cards[b.id]?.last || 0) || a.text.length - b.text.length)
-    .slice(0, NOTE_LINES).map(({ theme: _, ...l }) => l);
+    .slice(0, NOTE_LINES).map(({ theme: _, level: __, ...l }) => l);
   return { ts: Date.now(), lines, step: 0 };
 }
 

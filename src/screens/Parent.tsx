@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Home, Volume2 } from 'lucide-react';
 import { Config, Kind } from '../types';
 import { MAX_COUNT, MIN_COUNT, actions, earnedStars, useStore } from '../engine/store';
-import { ITEMS, KINDS, KIND_NAME } from '../engine/items';
+import { ITEMS, KINDS, KIND_NAME, LEVELS } from '../engine/items';
 import { THEMES } from '../data/themes';
 import { AceSaveBar, confirmLeave } from '../ace/SaveBar';
 import { toast } from '../components/ui';
@@ -39,9 +39,12 @@ export default function Parent({ onHome }: { onHome: () => void }) {
             <Card title="문제 설정">
               <Label>이번 주 주제 (고른 주제까지 열리고, 지난 주제는 복습으로 나와요)</Label>
               <div className="grid gap-2">{THEMES.map(t => { const all = ITEMS.filter(i => i.theme === t.no); return <button key={t.no} onClick={() => set({ theme: t.no })} aria-pressed={draft.theme === t.no} className={`${pill(draft.theme === t.no)} text-left flex justify-between gap-3`}><span>{t.no}. {t.title}</span><span className="shrink-0 font-medium">{all.filter(i => s.cards[i.id]).length}/{all.length} 만남</span></button>; })}</div>
+              <Label>난이도</Label>
+              <div className="flex gap-2">{LEVELS.map((n, i) => <button key={n} aria-pressed={draft.level === i + 1} className={pill(draft.level === i + 1)} onClick={() => set({ level: i + 1 })}>{n}</button>)}</div>
+              <p className="text-xs text-slate-500">{['이번 주 주제의 쉬운 낱말과 짧은 문장이에요.', '소리와 다르게 쓰는 낱말, 반대말·높임말·세는 말, 조금 긴 문장이에요.', '헷갈리는 맞춤법(되·돼, 맞히다·맞추다), 속담, 긴 문장이에요.'][draft.level - 1]} 공책 받아쓰기에도 함께 적용돼요.{draft.level > 1 && ' 주제는 토론에만 쓰여요.'}</p>
               <Label>한 판의 문제 수: {draft.count}문제</Label>
               <input type="range" aria-label="한 판의 문제 수" min={MIN_COUNT} max={MAX_COUNT} step={5} value={draft.count} onChange={e => set({ count: Number(e.target.value) })} className="w-full accent-trust-600" />
-              <p className="text-xs text-slate-500">놀이터는 메뉴마다 주제당 20~24문제라, 첫 주제에서 25문제 이상으로 하면 더 적게 나올 수 있어요.</p>
+              <p className="text-xs text-slate-500">놀이터는 메뉴마다 20~24문제라, 25문제 이상으로 하면 더 적게 나올 수 있어요.</p>
               <Label>오늘의 한 판에 섞을 메뉴 (하나 이상)</Label>
               <div className="flex flex-wrap gap-2">{KINDS.map((k: Kind) => <button key={k} aria-pressed={draft.mix[k]} onClick={() => { const mix = { ...draft.mix, [k]: !draft.mix[k] }; if (Object.values(mix).some(Boolean)) set({ mix }); }} className={pill(draft.mix[k])}>{KIND_NAME[k]}</button>)}</div>
             </Card>
@@ -50,7 +53,7 @@ export default function Parent({ onHome }: { onHome: () => void }) {
               <div className="flex gap-2"><input className="input-field" aria-label="새 PIN" inputMode="numeric" maxLength={4} placeholder="새 PIN 4자리" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))} /><button disabled={pin.length !== 4} onClick={() => { actions.setPin(pin); setPin(''); toast('PIN을 바꿨어요'); }} className="shrink-0 px-5 rounded-xl bg-trust-600 text-white font-bold disabled:opacity-40">바꾸기</button></div>
               {s.pin === '1234' && <p className="text-xs text-slate-500">지금 PIN은 처음 값 1234예요.</p>}
             </Card>
-            <VoiceCard theme={s.config.theme} />
+            <VoiceCard theme={s.config.theme} level={s.config.level} />
           </div>
           <div className="space-y-5">
             <Card title="약한 부분">
