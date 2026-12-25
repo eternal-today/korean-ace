@@ -64,7 +64,7 @@ export default function ChildHome({ onParent, onDaily, onMenu, onResume, onStory
                   <span className="min-w-0"><b className="block font-black text-slate-700">{KIND_NAME[k]}</b><span className="block text-xs font-bold text-slate-500">{MENU[k].sub}</span><PlayBadge subject="korean" item={k} /></span>
                 </button>
             ))}
-            <button onClick={onStory} className="col-span-2 rounded-3xl p-3.5 flex items-center gap-3 text-left bg-white border-2 border-slate-200 active:scale-95 transition-transform"><Icon>책</Icon><span><b className="block font-black text-slate-700">이야기·책 퀴즈</b><span className="block text-xs font-bold text-slate-500">읽고 다섯 문제 풀기</span></span></button>
+            <button onClick={onStory} className="col-span-2 rounded-3xl p-3.5 flex items-center gap-3 text-left bg-white border-2 border-slate-200 active:scale-95 transition-transform"><Icon>책</Icon><span><b className="block font-black text-slate-700">이야기·책 퀴즈</b><span className="block text-xs font-bold text-slate-500">다섯 문제 풀기</span></span></button>
           </div>
         </div>
         <div className="space-y-4">

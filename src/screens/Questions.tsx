@@ -17,7 +17,7 @@ export interface QProps {
   takeHint: () => boolean;
   onAnswer: (a: { ok: boolean; val: string; weak: string[]; hint: boolean }) => void;
   onNext: () => void;
-  /** 답하기 전 물음 아래에 더 보여 줄 것 (이야기 다시 보기) */
+  /** 답하기 전 물음 아래에 더 보여 줄 것 (이야기 보기) */
   extra?: React.ReactNode;
 }
 /** 잘못 눌림 방지: 문제가 나온 직후, 답을 고른 직후 이 시간(ms) 동안은 제출되지 않음 */
