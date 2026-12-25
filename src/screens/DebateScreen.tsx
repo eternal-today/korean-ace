@@ -145,8 +145,12 @@ export default function DebateScreen({ backRef, onExit }: { backRef: React.Mutab
   return (
     <div className="flex flex-col h-full max-w-6xl mx-auto w-full">
       <TopBar title={topic.title} onHome={leave} />{steps}
+      {/* 대화가 길어져도 늘 보이는 두 사람의 편. 지금 차례인 쪽을 진하게 */}
+      <div className="shrink-0 px-4 pb-2.5 grid grid-cols-2 gap-2.5">
+        <div className={`rounded-2xl border-2 px-4 max-sm:px-3 py-2 flex items-center gap-2 font-black ${now?.who === 'child' ? 'bg-brand-100 border-brand-500 text-brand-900' : 'bg-white border-brand-200 text-brand-700'}`}><span className="text-sm">나</span><span className="text-xl max-sm:text-lg">{set.side}</span></div>
+        <div className={`rounded-2xl border-2 px-4 max-sm:px-3 py-2 flex items-center justify-end gap-2 font-black ${now?.who === 'parent' ? 'bg-trust-100 border-trust-600 text-trust-800' : 'bg-white border-trust-200 text-trust-700'}`}><span className="text-sm">{partner}</span><span className="text-xl max-sm:text-lg">{set.other}</span></div>
+      </div>
       <div className="flex-1 min-h-0 overflow-y-auto mx-4 bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/50 p-5 max-sm:p-4 flex flex-col gap-3 break-keep">
-        <div className="flex justify-between text-sm font-black"><span className="text-brand-700">나 · {set.side}</span><span className="text-trust-700">{partner} · {set.other}</span></div>
         {talks.map((t, i) => t.who === 'ai' ? (
           <div key={i} className="self-center w-full max-w-2xl rounded-3xl bg-amber-50 border-2 border-amber-200 p-4 text-center">
             <div className="text-xs font-black text-amber-800">AI 사회자의 질문</div><div className="text-xl max-sm:text-lg font-black mt-1">{t.text}</div>
