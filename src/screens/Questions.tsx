@@ -19,6 +19,8 @@ export interface QProps {
   onNext: () => void;
   /** 답하기 전 물음 아래에 더 보여 줄 것 (이야기 보기) */
   extra?: React.ReactNode;
+  /** 답한 뒤 저절로 읽어 주지 않음 (이야기·책 퀴즈) */
+  quiet?: boolean;
 }
 /** 잘못 눌림 방지: 문제가 나온 직후, 답을 고른 직후 이 시간(ms) 동안은 제출되지 않음 */
 const GUARD_MS = 400;
@@ -34,7 +36,7 @@ function useShell(p: QProps) {
     submit(right: boolean, val: string, weak: string[]) {
       if (done || Date.now() < ready.current) return;
       wait(); setOk(right);
-      speak(saidOf(p.q.item, right, val));
+      if (!p.quiet) speak(saidOf(p.q.item, right, val));
       p.onAnswer({ ok: right, val, weak, hint: hinted });
     },
     next() { if (Date.now() >= ready.current) p.onNext(); },
@@ -52,9 +54,9 @@ function useShell(p: QProps) {
 type Shell = ReturnType<typeof useShell>;
 const mainOf = (s: Shell, label: string, can: boolean, go: () => void) =>
   s.done ? { label: s.ok ? '다음' : '알겠어요', onPress: s.next } : { label, onPress: go, disabled: !can };
-const Listen = ({ onPress, big = false }: { onPress: () => void; big?: boolean }) => (
+const Listen = ({ onPress, big = false, label = '다시 듣기' }: { onPress: () => void; big?: boolean; label?: string }) => (
   <button onClick={onPress} className={`shrink-0 rounded-full bg-brand-50 text-brand-700 font-black flex items-center gap-2 active:scale-95 transition-transform ${big ? 'px-7 h-16 text-xl max-sm:h-11 max-sm:text-lg' : 'px-5 h-12 text-base max-sm:h-11'}`}>
-    <Volume2 size={big ? 28 : 20} />다시 듣기
+    <Volume2 size={big ? 28 : 20} />{label}
   </button>
 );
 const PRAISE = ['정답이야! 🌟', '딱 맞았어! 👏', '우아, 잘했어! ✨'];
@@ -194,7 +196,7 @@ function Mean(p: QProps) {
           {a}{b !== undefined && <><span className={`inline-block min-w-24 border-b-4 px-1 ${s.done ? 'border-emerald-600 text-emerald-700' : 'border-brand-500'}`}>{s.done ? item.right : '\u00a0'}</span>{b}</>}
         </div>
         {!s.done && p.extra}
-        {s.done && <><Explain ok={!!s.ok} title={s.ok ? PRAISE[item.id.length % 3] : `답은 ‘${item.right}’`}>{item.tip}</Explain><Listen onPress={() => speak(fullText(item))} /></>}
+        {s.done && <><Explain ok={!!s.ok} title={s.ok ? PRAISE[item.id.length % 3] : `답은 ‘${item.right}’`}>{item.tip}</Explain><Listen label={p.quiet ? '소리 듣기' : undefined} onPress={() => speak(fullText(item))} /></>}
       </>}
       answer={<Choices list={p.q.choices} right={item.right} sel={sel} removed={removed} done={s.done} onPick={c => { s.wait(); setSel(c); }} />}
       hint={s.hint(hint)}

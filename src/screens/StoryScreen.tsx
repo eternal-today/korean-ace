@@ -100,7 +100,7 @@ export default function StoryScreen({ backRef, onExit, onMilestone }: { backRef:
   return (
     <div className="flex flex-col h-full max-w-3xl landscape:max-w-6xl mx-auto w-full">
       <TopBar title={book.title} onHome={back} homeLabel="책장으로">{idx + 1}/{qs.length}</TopBar>
-      <QuestionView key={it.id} q={q} retry={false} hintsLeft={Math.max(0, FREE_HINTS - hints)}
+      <QuestionView key={it.id} q={q} retry={false} quiet hintsLeft={Math.max(0, FREE_HINTS - hints)}
         extra={book.pages && <button onClick={() => { stopSpeak(); setPage(0); setLook(true); }} className="shrink-0 rounded-full bg-brand-50 text-brand-700 font-black flex items-center gap-2 px-5 h-12 max-sm:h-11 active:scale-95 transition-transform"><BookOpen size={20} />이야기 보기</button>}
         takeHint={() => { if (hints >= FREE_HINTS && !spendHint('korean', it.ask)) { toast('별이 모자라요. 천천히 다시 생각해 볼까?'); return false; } setHints(hints + 1); return true; }}
         onAnswer={a => setItems([...items, { id: it.id, kind: 'mean', q: it.ask, ans: it.right, val: a.val, ok: a.ok, hint: a.hint, weak: [] }])} onNext={next} />
