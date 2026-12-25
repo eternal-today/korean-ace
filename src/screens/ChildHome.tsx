@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, ChevronRight, Lock, PlayCircle, Star, Volume2 } from 'lucide-react';
+import { BookOpen, ChevronRight, PlayCircle, Star, Volume2 } from 'lucide-react';
 import { Kind } from '../types';
 import { BADGES, useStore } from '../engine/store';
 import { KINDS, KIND_NAME, ITEMS } from '../engine/items';
@@ -17,10 +17,10 @@ const MENU: Record<Kind, { sub: string; icon: string }> = {
   build: { sub: '듣고 글자 만들기', icon: 'ㄱㅏ' }, spell: { sub: '틀린 글자 찾기', icon: '꽃' },
   mean: { sub: '빈칸과 반대말', icon: '뜻' }, sent: { sub: '낱말을 차례대로', icon: '문장' },
 };
-const Icon = ({ children, dim = false }: { children: React.ReactNode; dim?: boolean }) => <span className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black shrink-0 ${dim ? 'bg-slate-200 text-slate-400' : 'bg-brand-50 text-brand-700'}`}>{children}</span>;
+const Icon = ({ children }: { children: React.ReactNode }) => <span className="w-12 h-12 rounded-2xl flex items-center justify-center font-black shrink-0 bg-brand-50 text-brand-700">{children}</span>;
 const Label = ({ children }: { children: React.ReactNode }) => <div className="text-xs font-black text-slate-500 px-1">{children}</div>;
 
-export default function ChildHome({ onParent, onDaily, onMenu, onResume, onNote, onDebate, onDogam, onRewards }: { onParent: () => void; onDaily: () => void; onMenu: (k: Kind) => void; onResume: () => void; onNote: () => void; onDebate: () => void; onDogam: () => void; onRewards: () => void }) {
+export default function ChildHome({ onParent, onDaily, onMenu, onResume, onStory, onNote, onDebate, onDogam, onRewards }: { onParent: () => void; onDaily: () => void; onMenu: (k: Kind) => void; onResume: () => void; onStory: () => void; onNote: () => void; onDebate: () => void; onDogam: () => void; onRewards: () => void }) {
   const s = useStore();
   const { config, cards } = s;
   const theme = THEMES[config.theme - 1];
@@ -64,7 +64,7 @@ export default function ChildHome({ onParent, onDaily, onMenu, onResume, onNote,
                   <span className="min-w-0"><b className="block font-black text-slate-700">{KIND_NAME[k]}</b><span className="block text-xs font-bold text-slate-500">{MENU[k].sub}</span><PlayBadge subject="korean" item={k} /></span>
                 </button>
             ))}
-            <div aria-disabled="true" className="col-span-2 rounded-3xl p-3.5 flex items-center gap-3 bg-slate-100 border-2 border-dashed border-slate-200 select-none"><Icon dim>책</Icon><span><b className="block font-black text-slate-400">이야기·책 퀴즈</b><span className="text-xs font-bold text-slate-400 flex items-center gap-1"><Lock size={11} />준비 중</span></span></div>
+            <button onClick={onStory} className="col-span-2 rounded-3xl p-3.5 flex items-center gap-3 text-left bg-white border-2 border-slate-200 active:scale-95 transition-transform"><Icon>책</Icon><span><b className="block font-black text-slate-700">이야기·책 퀴즈</b><span className="block text-xs font-bold text-slate-500">읽고 다섯 문제 풀기</span></span></button>
           </div>
         </div>
         <div className="space-y-4">

@@ -2,8 +2,8 @@
 export type Kind = 'build' | 'spell' | 'mean' | 'sent';
 /** 한 판의 종류: 오늘의 한 판(섞음), 놀이터 메뉴 하나 */
 export type RoundKind = 'daily' | Kind;
-/** 기록의 종류: 한 판 + 공책 받아쓰기 */
-export type RecordKind = RoundKind | 'note';
+/** 기록의 종류: 한 판 + 공책 받아쓰기 + 이야기·책 퀴즈 */
+export type RecordKind = RoundKind | 'note' | 'story';
 
 /** level: 난이도 1 쉬움, 2 보통, 3 어려움. theme: 주제 번호(쉬움) 또는 난이도 묶음 번호(102, 103) */
 interface Base { id: string; theme: number; level: number }
@@ -56,3 +56,7 @@ export interface Debate {
   turns: Turn[]; scores: Record<ScoreKey, Score>;
   best: { quote: string; why: string }; next: { tip: string; example: string };
 }
+
+export interface BookQuiz { ask: string; right: string; wrong: string[]; tip: string }
+/** 이야기 또는 우리 집 책. 우리 집 책은 문제만 이 기기에 저장 (사진·글은 남기지 않음) */
+export interface Book { id: string; title: string; quiz: BookQuiz[]; talk: string }

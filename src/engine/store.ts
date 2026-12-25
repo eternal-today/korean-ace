@@ -3,13 +3,13 @@
  * 번 별 = 학습 기록의 별을 모두 더한 값. 쓴 별·남은 별은 모든 과목이 함께 쓰는 에이스 지갑(src/ace/wallet.ts)에서 계산.
  */
 import { useSyncExternalStore } from 'react';
-import { Card, Config, Debate, RoundRecord, Sheet } from '../types';
+import { Book, Card, Config, Debate, RoundRecord, Sheet } from '../types';
 import { THEMES } from '../data/themes';
 import { markDirty, notifyWallet, takeCelebration } from '../ace/wallet';
 import { onPrefsApplied, prefsChanged } from '../ace/prefs';
 
 const P = 'korean_';
-const K = { config: P + 'config', cards: P + 'cards', records: P + 'records', pin: P + 'parent_pin', sheet: P + 'sheet', debates: P + 'debates' };
+const K = { config: P + 'config', cards: P + 'cards', records: P + 'records', pin: P + 'parent_pin', sheet: P + 'sheet', debates: P + 'debates', books: P + 'books' };
 export const MIN_COUNT = 5;
 export const MAX_COUNT = 30;
 export const FREE_HINTS = 2;    // 한 판에 그냥 쓸 수 있는 힌트. 그 뒤로는 1번에 별 1개
@@ -22,7 +22,7 @@ export const BADGES = [
   { id: 'b200', need: 200, iconName: 'Trophy', name: '국어 챔피언' },
 ];
 
-export interface State { config: Config; cards: Record<string, Card>; records: RoundRecord[]; pin: string; sheet: Sheet | null; debates: Debate[] }
+export interface State { config: Config; cards: Record<string, Card>; records: RoundRecord[]; pin: string; sheet: Sheet | null; debates: Debate[]; books: Book[] }
 
 function read<T>(key: string, fallback: T): T {
   try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
@@ -42,7 +42,7 @@ const tidySheet = (s: any): Sheet | null => (Array.isArray(s?.lines) ? s : null)
 function load(): State {
   let pin = '1234';
   try { pin = localStorage.getItem(K.pin) || pin; } catch { /* 없음 */ }
-  return { config: tidyConfig(read(K.config, {})), cards: read(K.cards, {}), records: read(K.records, []), pin, sheet: tidySheet(read<any>(K.sheet, null)), debates: read(K.debates, []) };
+  return { config: tidyConfig(read(K.config, {})), cards: read(K.cards, {}), records: read(K.records, []), pin, sheet: tidySheet(read<any>(K.sheet, null)), debates: read(K.debates, []), books: read(K.books, []) };
 }
 
 let state = load();
@@ -72,6 +72,9 @@ export const actions = {
   setPin(pin: string) { commit({ pin }); },
   setCard(id: string, card: Card) { commit({ cards: { ...state.cards, [id]: card } }); },
   setSheet(sheet: Sheet | null) { commit({ sheet }); },
+  /** 우리 집 책 넣기. 저장되지 않으면 false */
+  addBook(b: Book): boolean { commit({ books: [b, ...state.books] }); return read<Book[]>(K.books, []).some(x => x.id === b.id); },
+  deleteBook(id: string) { commit({ books: state.books.filter(b => b.id !== id) }); },
   /** 토론 기록: 최근 50개 */
   saveDebate(d: Debate) { commit({ debates: [d, ...state.debates.filter(x => x.ts !== d.ts)].slice(0, 50) }); },
   deleteDebate(ts: number) { commit({ debates: state.debates.filter(x => x.ts !== ts) }); },

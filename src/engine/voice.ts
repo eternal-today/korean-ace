@@ -11,7 +11,7 @@ const MODEL = 'gemini-3.8-flash-tts';
 const VOICE = 'Kore';
 const STYLE = '한국 초등학생에게 받아쓰기를 불러 주는 선생님처럼, 표준 발음으로 또박또박 조금 천천히';
 const JOBS = 'korean_voice_jobs';   // 맡겨 둔 묶음 [{ name, texts }]
-const JOB_SIZE = 50;                // 묶음 하나에 넣는 수 (결과를 한 번에 내려받으므로 너무 크지 않게)
+const JOB_SIZE = 50, JOB_CHARS = 700;                // 묶음 하나에 넣는 수 (결과를 한 번에 내려받으므로 너무 크지 않게)
 const ON = 'korean_voice_on', DB = 'korean_voice', STORE = 'clips';
 
 export const voiceOn = () => { try { return localStorage.getItem(ON) === '1'; } catch { return false; } };
@@ -41,9 +41,9 @@ export function textsOf(theme: number): string[] {
     i.kind === 'sent' ? baseFirst(i.orders).map(o => saidOf(i, true, o.map(k => i.tokens[k]).join(' ')))
       : i.kind === 'build' ? [i.word, saidOf(i, true, '')] : [saidOf(i, true, '')]))];
 }
-export async function missingOf(theme: number): Promise<string[]> {
+export async function missingOf(texts: string[]): Promise<string[]> {
   const have = new Set(await tx<IDBValidKey[]>('readonly', s => s.getAllKeys()));
-  return textsOf(theme).filter(t => !have.has(t));
+  return texts.filter(t => !have.has(t));
 }
 
 const requestFor = (text: string) => ({
@@ -74,8 +74,10 @@ export function onVoiceJobs(fn: (error: string) => void) { listeners.add(fn); re
 
 /** 아직 없는 소리를 묶어서 맡김. 맡긴 묶음은 바로 적어 두어, 화면을 닫아도 나중에 받아 옴 */
 export async function orderClips(texts: string[]) {
-  for (let i = 0; i < texts.length; i += JOB_SIZE) {
-    const part = texts.slice(i, i + JOB_SIZE);
+  const queue = [...texts];
+  while (queue.length) {
+    const part = [queue.shift()!];
+    for (let chars = part[0].length; queue.length && part.length < JOB_SIZE && chars + queue[0].length <= JOB_CHARS; chars += part[part.length - 1].length) part.push(queue.shift()!);
     const job = await call(`models/${MODEL}:batchGenerateContent`, { batch: {
       display_name: 'korean-ace', input_config: { requests: { requests: part.map((t, n) => ({ request: requestFor(t), metadata: { key: String(n) } })) } },
     } });

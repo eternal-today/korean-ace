@@ -7,7 +7,7 @@ import { join as pj } from 'node:path';
 
 const out = pj(mkdtempSync(pj(tmpdir(), 'korean-')), 'b.mjs');
 await build({
-  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/data/levels'; export * from './src/engine/srs'; export * from './src/engine/note'; export * from './src/data/debates';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export * from './src/engine/hangul'; export * from './src/engine/items'; export * from './src/engine/quiz'; export * from './src/data/themes'; export * from './src/data/levels'; export * from './src/engine/srs'; export * from './src/engine/note'; export * from './src/data/debates'; export * from './src/engine/story';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, format: 'esm', outfile: out,
 });
 const m = await import(pathToFileURL(out));
@@ -85,6 +85,17 @@ for (const level of [1, 2, 3]) for (const theme of level === 1 ? [1, 2, 3, 4] : 
   ok(m.newSheet({ theme: 1, level: 2 }, { [line.id]: { wrong: 1, box: 1, due: 0, seen: 1, last: 1 } }).lines[0].id === line.id, '틀린 문장이 먼저 나오지 않음');
 }
 ok(m.TOPICS.length === m.THEMES.length && m.TOPICS.every((t, i) => t.title === m.THEMES[i].title && t.questions.length >= 3), '토론 주제가 이번 주 주제와 다름');
+
+// 이야기: 네 쪽, 다섯 문제, 보기 셋. 별은 다 맞혔을 때 책마다 한 번
+ok(uniq(m.TALES.map(b => b.id)) && uniq(m.taleTexts()), '이야기 id나 읽을 말이 겹침');
+for (const b of m.TALES) {
+  ok(b.pages.length === 4 && b.quiz.length === 5 && b.talk, `이야기 쪽·문제 수 ${b.title}`);
+  for (const q of b.quiz) ok(m.isGood(q) && q.tip, `이야기 문제 ${b.title} ${q.ask}`);
+  const items = b.quiz.map((q, n) => ({ id: `${n}`, ok: true })), miss = items.map((x, n) => ({ ...x, ok: n > 0 }));
+  const a = m.finishBook(b, miss, undefined), c = m.finishBook(b, items, a.card), d = m.finishBook(b, items, c.card), e = m.finishBook(b, miss, c.card);
+  ok(a.record.stars === 0 && c.record.stars === 1 && d.record.stars === 0 && m.starOf(e.card), `이야기 별 ${b.title}`);
+  ok(m.finishBook(b, items.slice(0, 4), undefined).record.stars === 0, '다섯 문제보다 적은데 별을 줌');
+}
 
 if (errs.length) { console.error([...new Set(errs)].join('\n')); process.exit(1); }
 console.log(`문제 ${m.ITEMS.length}개, 출제 ${rounds}판 검사 통과`);

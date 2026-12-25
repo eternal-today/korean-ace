@@ -17,8 +17,9 @@ import Parent from './screens/Parent';
 import Play from './screens/Play';
 import Note from './screens/Note';
 import DebateScreen from './screens/DebateScreen';
+import StoryScreen from './screens/StoryScreen';
 
-type View = 'home' | 'dogam' | 'parent' | 'play' | 'note' | 'debate';
+type View = 'home' | 'dogam' | 'parent' | 'play' | 'note' | 'debate' | 'story';
 interface Round { key: number; kind: RoundKind; resume: SavedRound | null }
 
 initCelebration();          // 처음이면 지금까지 모은 별은 조용히 '축하 완료'로
@@ -43,7 +44,7 @@ export default function App() {
     const hold = () => { history.pushState({ korean: 1 }, ''); guard.current = true; };
     const onPop = () => {
       guard.current = false;
-      if (viewRef.current === 'play' || viewRef.current === 'debate') { hold(); playBack.current?.(); return; }
+      if (['play', 'debate', 'story'].includes(viewRef.current)) { hold(); playBack.current?.(); return; }
       if (viewRef.current === 'parent' && !confirmLeave()) { hold(); return; }
       stopSpeak(); setView('home');
     };
@@ -68,9 +69,10 @@ export default function App() {
       <Overlays pin={pin} />
       {view === 'parent' ? <Parent onHome={home} /> : (
         <div className="h-[100dvh] bg-gradient-to-b from-brand-50 to-white flex flex-col overflow-hidden">
-          {view === 'home' && <ChildHome onParent={() => askPin('', () => setView('parent'))} onDaily={() => start('daily')} onMenu={start} onResume={resume} onNote={() => setView('note')} onDebate={() => askHubPin('토론은 부모님과 함께 해요. 에이스 홈 PIN을 입력하세요', () => setView('debate'))} onDogam={() => setView('dogam')} onRewards={() => setRewards(true)} />}
+          {view === 'home' && <ChildHome onParent={() => askPin('', () => setView('parent'))} onDaily={() => start('daily')} onMenu={start} onResume={resume} onStory={() => setView('story')} onNote={() => setView('note')} onDebate={() => askHubPin('토론은 부모님과 함께 해요. 에이스 홈 PIN을 입력하세요', () => setView('debate'))} onDogam={() => setView('dogam')} onRewards={() => setRewards(true)} />}
           {view === 'dogam' && <Dogam onBack={home} />}
           {view === 'note' && <Note onExit={home} onMilestone={setMilestone} />}
+          {view === 'story' && <StoryScreen backRef={playBack} onExit={home} onMilestone={setMilestone} />}
           {view === 'debate' && <DebateScreen backRef={playBack} onExit={home} />}
           {view === 'play' && round && <Play key={round.key} kind={round.kind} resume={round.resume} backRef={playBack} onExit={home} onAgain={() => start(round.kind)}
             onMilestone={m => { setMilestone(m); fireConfetti('big'); }} />}

@@ -14,7 +14,7 @@ import { SavedRound, clearRound, saveRound } from '../engine/resume';
 import { fireConfetti, toast } from '../components/ui';
 import { QuestionView } from './Questions';
 
-export const roundName = (k: RecordKind) => (k === 'daily' ? '오늘의 한 판' : k === 'note' ? '공책 받아쓰기' : KIND_NAME[k]);
+export const roundName = (k: RecordKind) => (k === 'daily' ? '오늘의 한 판' : k === 'note' ? '공책 받아쓰기' : k === 'story' ? '이야기·책 퀴즈' : KIND_NAME[k]);
 
 export default function Play({ kind, resume, backRef, onExit, onAgain, onMilestone }: {
   kind: RoundKind; resume: SavedRound | null;

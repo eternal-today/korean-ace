@@ -17,6 +17,8 @@ export interface QProps {
   takeHint: () => boolean;
   onAnswer: (a: { ok: boolean; val: string; weak: string[]; hint: boolean }) => void;
   onNext: () => void;
+  /** 답하기 전 물음 아래에 더 보여 줄 것 (이야기 다시 보기) */
+  extra?: React.ReactNode;
 }
 /** 잘못 눌림 방지: 문제가 나온 직후, 답을 고른 직후 이 시간(ms) 동안은 제출되지 않음 */
 const GUARD_MS = 400;
@@ -74,7 +76,7 @@ function Choices({ list, right, sel, removed, done, onPick }: { list: string[]; 
     const st = done ? (c === right ? 'right' : c === sel ? 'wrong' : 'dim') : gone ? 'gone' : c === sel ? 'sel' : 'idle';
     return (
       <button key={c} disabled={done || gone} aria-pressed={c === sel} {...tap(() => onPick(c))}
-        className={`flex-1 min-h-14 max-sm:min-h-10 rounded-3xl max-sm:rounded-2xl border-[3px] font-black text-[clamp(1.6rem,5.5vmin,2.6rem)] leading-tight select-none ${tone(st)}`}>
+        className={`flex-1 min-h-14 max-sm:min-h-10 rounded-3xl max-sm:rounded-2xl border-[3px] font-black px-2 ${c.length > 11 ? 'text-[clamp(1.1rem,4vmin,1.9rem)]' : 'text-[clamp(1.6rem,5.5vmin,2.6rem)]'} leading-tight break-keep select-none ${tone(st)}`}>
         {c}{done && (c === right || c === sel) && <span className="text-base ml-2">{c === right ? '정답' : '내가 고른 답'}</span>}
       </button>
     );
@@ -182,7 +184,7 @@ function Mean(p: QProps) {
   const [a, b] = item.ask.split('___');
   const hint = () => {
     const w = p.q.choices.find(c => c !== item.right && !removed.includes(c));
-    if (!w || removed.length >= 2) return null;
+    if (!w || removed.length >= item.choices.length - 2) return null;
     return () => { setRemoved([...removed, w]); if (sel === w) setSel(null); };
   };
   return (
@@ -191,6 +193,7 @@ function Mean(p: QProps) {
         <div className="font-black text-[clamp(1.6rem,5.5vmin,2.6rem)] leading-relaxed text-slate-800">
           {a}{b !== undefined && <><span className={`inline-block min-w-24 border-b-4 px-1 ${s.done ? 'border-emerald-600 text-emerald-700' : 'border-brand-500'}`}>{s.done ? item.right : '\u00a0'}</span>{b}</>}
         </div>
+        {!s.done && p.extra}
         {s.done && <><Explain ok={!!s.ok} title={s.ok ? PRAISE[item.id.length % 3] : `답은 ‘${item.right}’`}>{item.tip}</Explain><Listen onPress={() => speak(fullText(item))} /></>}
       </>}
       answer={<Choices list={p.q.choices} right={item.right} sel={sel} removed={removed} done={s.done} onPick={c => { s.wait(); setSel(c); }} />}
